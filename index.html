@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Access World Malaysia — Coffee Inventory & Contracts</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* ===== Supabase config ===== */
+const SUPABASE_URL = "https://pjohyphafidtrorbygkc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_5uU4_0JL47QdZwOgTgLtaw_Qvqpxr9H";
+let sb = null;
+try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e){ console.error("Supabase init failed", e); }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Spline+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1a1512; --panel:#241d18; --panel2:#2e2620; --line:#3b312a; --line2:#4a3e34;
+  --ink:#f0e9e0; --ink2:#bdac9c; --ink3:#8a796a;
+  --bean:#c98a3c; --bean-d:#a96f29; --leaf:#7d9b6a; --crimson:#cf6a52;
+  --ok:#7fae6e; --warn:#d9a441; --bad:#cf6a52;
+  --mono:'Spline Sans Mono',monospace; --sans:'Spline Sans',sans-serif; --disp:'Fraunces',serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:14px; line-height:1.45;
+  background-image:radial-gradient(circle at 12% -10%,rgba(201,138,60,.10),transparent 42%),radial-gradient(circle at 100% 0%,rgba(125,155,106,.07),transparent 45%);
+  -webkit-font-smoothing:antialiased;
+}
+.app{display:flex;flex-direction:column;min-height:100vh}
+header.top{
+  display:flex;align-items:center;gap:18px;padding:14px 26px;
+  border-bottom:1px solid var(--line);background:rgba(36,29,24,.7);backdrop-filter:blur(8px);
+  position:sticky;top:0;z-index:50;
+}
+.brand{display:flex;flex-direction:column;line-height:1.05}
+.brand .mark{font-family:var(--disp);font-weight:600;font-size:19px;letter-spacing:-.01em}
+.brand .sub{font-size:10.5px;color:var(--ink3);letter-spacing:.14em;text-transform:uppercase;margin-top:3px}
+nav.tabs{display:flex;gap:4px;margin-left:8px}
+nav.tabs button{
+  font-family:var(--sans);background:transparent;border:none;color:var(--ink2);
+  padding:8px 15px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:500;transition:.15s;
+}
+nav.tabs button:hover{color:var(--ink);background:var(--panel2)}
+nav.tabs button.active{color:var(--bg);background:var(--bean)}
+.spacer{flex:1}
+.report-date{font-size:11.5px;color:var(--ink3);font-family:var(--mono)}
+.report-date b{color:var(--ink2);font-weight:500}
+main{flex:1;padding:24px 26px 60px;max-width:1500px;width:100%;margin:0 auto}
+h2.view-title{font-family:var(--disp);font-weight:600;font-size:25px;letter-spacing:-.02em;margin-bottom:3px}
+.view-sub{color:var(--ink3);font-size:13px;margin-bottom:20px}
+
+/* stat strip */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 17px;position:relative;overflow:hidden}
+.stat::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--bean)}
+.stat.leaf::after{background:var(--leaf)} .stat.crim::after{background:var(--crimson)} .stat.warnb::after{background:var(--warn)}
+.stat .k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.stat .v{font-family:var(--disp);font-weight:600;font-size:25px;margin-top:5px;letter-spacing:-.02em}
+.stat .v small{font-size:13px;color:var(--ink3);font-family:var(--sans);font-weight:500}
+
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+input,select,textarea{
+  font-family:var(--sans);background:var(--panel2);border:1px solid var(--line2);color:var(--ink);
+  padding:9px 12px;border-radius:8px;font-size:13.5px;outline:none;transition:.15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--bean);background:var(--panel)}
+input::placeholder{color:var(--ink3)}
+.search{flex:1;min-width:220px}
+.btn{
+  font-family:var(--sans);font-weight:600;font-size:13.5px;cursor:pointer;border:none;border-radius:8px;
+  padding:9px 16px;transition:.15s;display:inline-flex;align-items:center;gap:7px;
+}
+.btn.primary{background:var(--bean);color:#1a120a}
+.btn.primary:hover{background:var(--bean-d);color:#fff}
+.btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line2)}
+.btn.ghost:hover{border-color:var(--bean);color:var(--bean)}
+.btn.sm{padding:6px 11px;font-size:12.5px}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid transparent}
+.btn.danger:hover{border-color:var(--bad);background:rgba(207,106,82,.12)}
+
+/* table */
+.tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{
+  text-align:left;padding:11px 14px;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--ink3);font-weight:600;border-bottom:1px solid var(--line);background:var(--panel2);white-space:nowrap;cursor:pointer;user-select:none;
+}
+thead th.num,td.num{text-align:right;font-family:var(--mono)}
+thead th:hover{color:var(--ink)}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--panel2)}
+.code{font-family:var(--mono);font-size:12px;color:var(--bean);font-weight:500}
+.desc{color:var(--ink2);font-size:12px;max-width:330px}
+.sup{font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.02em}
+.pill.ok{background:rgba(127,174,110,.16);color:var(--ok)}
+.pill.warn{background:rgba(217,164,65,.16);color:var(--warn)}
+.pill.bad{background:rgba(207,106,82,.16);color:var(--bad)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.sellnum{font-weight:600}
+
+.empty{padding:50px;text-align:center;color:var(--ink3)}
+.empty .big{font-family:var(--disp);font-size:19px;color:var(--ink2);margin-bottom:6px}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(12,9,7,.72);backdrop-filter:blur(3px);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:50px 16px;overflow:auto}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:16px;width:100%;max-width:560px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.modal.wide{max-width:760px}
+.modal h3{font-family:var(--disp);font-weight:600;font-size:21px;margin-bottom:4px;letter-spacing:-.01em}
+.modal .mh-sub{color:var(--ink3);font-size:12.5px;margin-bottom:18px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px;font-weight:600}
+.field input,.field select,.field textarea{width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.hint{font-size:11.5px;color:var(--ink3);margin-top:6px}
+.hint.bad{color:var(--bad)}
+.avail-note{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 14px;font-size:12.5px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.avail-note b{font-family:var(--mono);color:var(--bean)}
+
+/* contract cards + timeline */
+.contract-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.cc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px}
+.cc-head .cust{font-family:var(--disp);font-size:18px;font-weight:600}
+.cc-head .meta{font-size:12px;color:var(--ink3);margin-top:3px}
+.cc-prog{height:7px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:6px 0 4px}
+.cc-prog > div{height:100%;background:var(--leaf);border-radius:6px;transition:width .4s}
+.cc-figs{display:flex;gap:22px;font-size:12px;color:var(--ink2);flex-wrap:wrap}
+.cc-figs b{font-family:var(--mono);color:var(--ink);font-weight:600}
+.timeline{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin-top:16px}
+.tl-cell{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 6px;text-align:center;position:relative;min-height:78px;cursor:pointer;transition:.15s}
+.tl-cell:hover{border-color:var(--line2)}
+.tl-cell .mo{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.tl-cell .target{font-family:var(--mono);font-size:11px;color:var(--ink2);margin-top:4px}
+.tl-cell .actual{font-family:var(--mono);font-size:12.5px;font-weight:600;margin-top:2px}
+.tl-cell .ed{position:absolute;top:3px;right:4px;font-size:9px;color:var(--ink3);opacity:0}
+.tl-cell:hover .ed{opacity:1}
+.tl-cell.t-ok{border-bottom:2px solid var(--ok)}
+.tl-cell.t-behind{border-bottom:2px solid var(--bad)}
+.tl-cell.t-ahead{border-bottom:2px solid var(--bean)}
+.tl-cell.t-none{opacity:.5}
+.tl-cell.overridden{box-shadow:inset 0 0 0 1px var(--bean)}
+.tl-legend{display:flex;gap:16px;margin-top:12px;font-size:11.5px;color:var(--ink3);flex-wrap:wrap}
+.tl-legend span{display:inline-flex;align-items:center;gap:6px}
+.tl-legend i{width:18px;height:3px;border-radius:2px;display:inline-block}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--leaf);color:#10160c;padding:11px 20px;border-radius:10px;font-weight:600;font-size:13.5px;z-index:200;box-shadow:0 12px 30px rgba(0,0,0,.4);animation:rise .3s ease}
+.toast.err{background:var(--bad);color:#fff}
+@keyframes rise{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+.section-h{display:flex;justify-content:space-between;align-items:center;margin:26px 0 14px}
+.section-h h3{font-family:var(--disp);font-size:18px;font-weight:600}
+.tag{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);color:var(--ink2)}
+.linkrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink3);margin-top:4px}
+.muted{color:var(--ink3)}
+.right{text-align:right}
+.import-help{font-size:12px;color:var(--ink3);line-height:1.6;background:var(--panel2);border:1px dashed var(--line2);border-radius:10px;padding:14px 16px;margin-top:8px}
+.import-help code{font-family:var(--mono);color:var(--bean);font-size:11.5px}
+.diff-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.diff-row:last-child{border:none}
+.diff-row .d-up{color:var(--ok);font-family:var(--mono)}
+.diff-row .d-dn{color:var(--bad);font-family:var(--mono)}
+@media(max-width:760px){
+  nav.tabs{order:3;width:100%;margin:6px 0 0;overflow-x:auto}
+  .timeline{grid-template-columns:repeat(6,1fr)}
+  .desc{max-width:160px}
+}
+</style>
+</head>
+<body>
+<div id="loginGate" style="position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;background-image:radial-gradient(circle at 12% -10%,rgba(201,138,60,.10),transparent 42%),radial-gradient(circle at 100% 0%,rgba(125,155,106,.07),transparent 45%);">
+  <div style="width:340px;max-width:90vw;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px 26px;">
+    <div style="font-family:var(--disp);font-weight:600;font-size:20px;margin-bottom:4px;">Access World Malaysia</div>
+    <div style="font-size:10.5px;color:var(--ink3);letter-spacing:.14em;text-transform:uppercase;margin-bottom:20px;">Coffee Inventory &amp; Contracts</div>
+    <label style="display:block;font-size:12px;color:var(--ink2);margin-bottom:5px;">Email</label>
+    <input id="lg_email" type="email" autocomplete="username" style="width:100%;padding:9px 11px;margin-bottom:13px;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--ink);font-family:var(--sans);font-size:14px;">
+    <label style="display:block;font-size:12px;color:var(--ink2);margin-bottom:5px;">Password</label>
+    <input id="lg_pass" type="password" autocomplete="current-password" style="width:100%;padding:9px 11px;margin-bottom:16px;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;color:var(--ink);font-family:var(--sans);font-size:14px;">
+    <button id="lg_btn" style="width:100%;padding:10px;background:var(--bean);border:none;border-radius:8px;color:#1a1512;font-family:var(--sans);font-weight:600;font-size:14px;cursor:pointer;">Sign in</button>
+    <div id="lg_err" style="display:none;margin-top:12px;color:var(--bad);font-size:12.5px;"></div>
+  </div>
+</div>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="mark">Access World <span style="color:var(--bean)">·</span> Malaysia</span>
+      <span class="sub">Green Coffee Inventory &amp; Contracts</span>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-v="inventory" class="active">Inventory</button>
+      <button data-v="inbound">Inbound</button>
+      <button data-v="orders">Orders</button>
+      <button data-v="transfers">Transfers</button>
+      <button data-v="network">Network</button>
+      <button data-v="contracts">Contracts</button>
+      <button data-v="timeline">Timeline</button>
+      <button data-v="data">Data / Import</button>
+    </nav>
+    <div class="spacer" style="flex:1"></div>
+    <div class="report-date" id="reportDate"></div>
+    <button id="signOutBtn" title="Sign out" style="margin-left:12px;background:transparent;border:1px solid var(--line2);color:var(--ink2);padding:6px 12px;border-radius:8px;cursor:pointer;font-family:var(--sans);font-size:12.5px;">Sign out</button>
+  </header>
+  <main id="main"></main>
+</div>
+
+<div id="modalRoot"></div>
+<script>
+/* ============================== DATA LAYER ============================== */
+const SEED = [{"code":"BRC02S108","oldCode":"SANTOS NY2 SCR 17/18-30KG","supplier":"LDC","description":"BRAZIL ARABICA COFFEE SANTOS NY2 SCR 17/18 FINE CUP (GRAIN PRO) (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"BRC02S120","oldCode":"NY2 17/18 FC CERRADO-30KG","supplier":"LDC","description":"BRAZIL ARABICA COFFEE NY2 17/18 FC CERRADO (GRAIN PRO) (30KG-BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":6960.0,"stockBags":232.0},{"code":"BRC62S019","oldCode":"YELLOW BOURBON-NAT SCRN 16 UP NY2/3-30KG","supplier":"CARMO","description":"AMAZONIA PROFILE-IP FARM YELLOW BOURBON","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":3360.0,"stockBags":112.0},{"code":"BRR66S075","oldCode":"MUNDO NOVO NATURAL EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE MUNDO NOVO NATURAL  (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"BRR66S076","oldCode":"RED CATUAI NATURAL EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE RED CATUAI NATURAL (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"BRR66S077","oldCode":"YELLOW BOURBON BOIA EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE YELLOW BOURBON BOIA (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":1200.0,"stockBags":40.0},{"code":"BRR66S078","oldCode":"PARAISO COMERCIAL EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE PARAISO COMERCIAL (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":90.0,"stockBags":3.0},{"code":"BRR66S079","oldCode":"CATUCAI 785 EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE CATUCAI 785 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":270.0,"stockBags":9.0},{"code":"BRR66S080","oldCode":"CATUCAI 81 EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE CATUCAI 81 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":90.0,"stockBags":3.0},{"code":"BRR66S081","oldCode":"SUPREME EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE SUPREME (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"BRR66S082","oldCode":"BANANA DJ EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE BANANA DJ (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"BRY62S004","oldCode":"NATURAL FERMENTED 15 UP GEISHA-30KG","supplier":"CARMO","description":"SANTUARIO SUL PROJECT","uom":"CTN","kgPerUom":30.0,"pricePerKg":null,"stockKg":120.0,"stockBags":4.0},{"code":"BRY62S005","oldCode":"WASHED 15 UP GEISHA CROP 25/26-30KG","supplier":"CARMO","description":"SANTUARIO SUL PROJECT","uom":"CTN","kgPerUom":30.0,"pricePerKg":null,"stockKg":150.0,"stockBags":5.0},{"code":"BRY62S006","oldCode":"WASHED 15 UP GEISHA-30KG","supplier":"CARMO","description":"SANTUARIO SUL PROJECT","uom":"CTN","kgPerUom":30.0,"pricePerKg":null,"stockKg":30.0,"stockBags":1.0},{"code":"ETC38S051","oldCode":"YIRGACHEFE NATURAL G2","supplier":"ALO","description":"ALO COFFEE YIRGACHEFE NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":1350.0,"stockBags":45.0},{"code":"ETC38S052","oldCode":"-","supplier":"ALO","description":"ALO COFFEE YIRGACHEFE WASHED G2 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"ETC38S053","oldCode":"GUJI NATURAL G2","supplier":"ALO","description":"ALO COFFEE GUJI NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":690.0,"stockBags":23.0},{"code":"ETC38S054","oldCode":"SIDAMA BONA WASHED G1","supplier":"ALO","description":"ALO COFFEE SIDAMA BONA WASHED G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":210.0,"stockBags":7.0},{"code":"ETC38S055","oldCode":"SIDAMA DORAMO WASHED G1","supplier":"ALO","description":"ALO COFFEE SIDAMA DORAMO WASHED G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":900.0,"stockBags":30.0},{"code":"ETC38S056","oldCode":"SIDAMA FAFICHO WASHED G1","supplier":"ALO","description":"ALO COFFEE SIDAMA FAFICHO WASHED G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":2040.0,"stockBags":68.0},{"code":"ETC38S057","oldCode":"SIDAMA BACHA NATURAL G1","supplier":"ALO","description":"ALO COFFEE SIDAMA BACHA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":3210.0,"stockBags":107.0},{"code":"ETC38S058","oldCode":"MIRIGA NATURAL G1","supplier":"ALO","description":"ALO COFFEE MIRIGA NATURAL G1 (30KG/CTN)","uom":"CTN","kgPerUom":30.0,"pricePerKg":null,"stockKg":90.0,"stockBags":3.0},{"code":"ETC38S059","oldCode":"MIRIGA 48HR ANAEROBIC NATURAL G1","supplier":"ALO","description":"ALO COFFEE MIRIGA 48HR ANAEROBIC NATURAL G1 (30KG/CTN)","uom":"CTN","kgPerUom":30.0,"pricePerKg":null,"stockKg":120.0,"stockBags":4.0},{"code":"ETC38S060","oldCode":"CHILAKA HYBRID WASHED","supplier":"ALO","description":"ALO COFFEE CHILAKA HYBRID WASHED (30KG/CTN)","uom":"CTN","kgPerUom":30.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"ETC38S061","oldCode":"CHILAKA 72HR ANAEROBIC NATURAL","supplier":"ALO","description":"ALO COFFEE CHILAKA 72HR ANAEROBIC NATURAL (30KG/CTN)","uom":"CTN","kgPerUom":30.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"ETC65S071","oldCode":"SIDAMA BOMBO NATURAL G2-30KG","supplier":"ARDENT","description":"SIDAMA BOMBO NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":1230.0,"stockBags":41.0},{"code":"ETC65S072","oldCode":"SIDAMA NATURAL G2-30KG","supplier":"ARDENT","description":"SIDAMA NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":2070.0,"stockBags":69.0},{"code":"ETC65S073","oldCode":"GUJI NATURAL G2","supplier":"ARDENT","description":"GUJI NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":420.0,"stockBags":14.0},{"code":"ETC65S074","oldCode":"GUJI DIMTU NATURAL G2-30KG","supplier":"ARDENT","description":"GUJI DIMTU NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":1070.0,"stockBags":35.67},{"code":"ETE48R259","oldCode":"WEST ARSI WASHED G1","supplier":"DAYE BENSA","description":"DAYE BENSA WEST ARSI WASHED G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":480.0,"stockBags":16.0},{"code":"ETE48R260","oldCode":"SIDAMA ABORE NATURAL G1","supplier":"DAYE BENSA","description":"DAYE BENSA SIDAMA ABORE NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"ETE48R261","oldCode":"GUJI WASHED G1","supplier":"DAYE BENSA","description":"DAYE BENSA GUJI WASHED G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":810.0,"stockBags":27.0},{"code":"ETE48R262","oldCode":"SIDAMA MITIMA NATURAL G1","supplier":"DAYE BENSA","description":"DAYE BENSA SIDAMA MITIMA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"ETE48R263","oldCode":"SIDAMA WASHED G2","supplier":"DAYE BENSA","description":"DAYE BENSA SIDAMA WASHED G2 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"ETR65S062","oldCode":"SHANTAWENE NATURAL G1-30KG","supplier":"ARDENT","description":"SIDAMA SHANTAWENE NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":1440.0,"stockBags":48.0},{"code":"ETR65S063","oldCode":"KERAMO NATURAL G1-30KG","supplier":"ARDENT","description":"SIDAMA KERAMO NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":1470.0,"stockBags":49.0},{"code":"ETR65S064","oldCode":"OLONCHO NATURAL G1-30KG","supplier":"ARDENT","description":"SIDAMA OLONCHO NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":1440.0,"stockBags":48.0},{"code":"ETR65S065","oldCode":"ARICHA NATURAL G1-30KG","supplier":"ARDENT","description":"YIRGACHEFFE ARICHA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":2010.0,"stockBags":67.0},{"code":"ETR65S066","oldCode":"IDIDO NATURAL G1-30KG","supplier":"ARDENT","description":"YIRGACHEFFE IDIDO NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":60.0,"stockBags":2.0},{"code":"ETR65S067","oldCode":"KONGA NATURAL G1-30KG","supplier":"ARDENT","description":"YIRGACHEFFE KONGA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":600.0,"stockBags":20.0},{"code":"ETR65S068","oldCode":"HAMBELLA NATURAL G1-30KG","supplier":"ARDENT","description":"GUJI HAMBELLA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":750.0,"stockBags":25.0},{"code":"ETR65S069","oldCode":"URAGA NATURAL G1-30KG","supplier":"ARDENT","description":"GUJI URAGA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":1080.0,"stockBags":36.0},{"code":"ETR65S070","oldCode":"MICHICHA NATURAL G1-30KG","supplier":"ARDENT","description":"GUJI MICHICHA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":1170.0,"stockBags":39.0},{"code":"PAY54S014","oldCode":"SELECTO HONEY 180225","supplier":"LAMASTUS","description":"ALTO QUIEL SELECTO HONEY010225 (20KG/CTN)","uom":"CTN","kgPerUom":20.0,"pricePerKg":null,"stockKg":80.0,"stockBags":4.0},{"code":"PAY54S015","oldCode":"SELECTO NATURAL ANAEROBIC SD T3D 221124","supplier":"LAMASTUS","description":"ALTO QUIEL SELECTO NATURAL ANAEROBIC SLOW DRYT3D081124 (20KG/CTN)","uom":"CTN","kgPerUom":20.0,"pricePerKg":null,"stockKg":60.0,"stockBags":3.0},{"code":"PAY54S016","oldCode":"SELECTO NATURAL 110325","supplier":"LAMASTUS","description":"ALTO QUIEL SELECTO NATURAL280225 (20KG/CTN)","uom":"CTN","kgPerUom":20.0,"pricePerKg":null,"stockKg":160.0,"stockBags":8.0},{"code":"PAY54S017","oldCode":"SELECTO NATURAL 100225","supplier":"LAMASTUS","description":"ALTO QUIEL SELECTO NATURAL310125 (20KG/CTN)","uom":"CTN","kgPerUom":20.0,"pricePerKg":null,"stockKg":220.0,"stockBags":11.0},{"code":"PAY59S092","oldCode":"GEISHA BLACK HONEY 0505-21.17KG","supplier":"LERIDA COFFEE ESTATE","description":"BOXES VACUUM PACKED 21.17 KG","uom":"CTN","kgPerUom":21.17,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"PAY59S093","oldCode":"GEISHA WASHED 0543-15.85KG","supplier":"LERIDA COFFEE ESTATE","description":"BOXES VACUUM PACKED 15.85 KG","uom":"CTN","kgPerUom":15.85,"pricePerKg":null,"stockKg":31.7,"stockBags":2.0},{"code":"PAY59S094","oldCode":"GEISHA NATURAL 0510-5.4KG","supplier":"LERIDA COFFEE ESTATE","description":"BOX VACUUM PACKED 5.4 KG","uom":"CTN","kgPerUom":5.4,"pricePerKg":null,"stockKg":5.4,"stockBags":1.0},{"code":"PAY60S099","oldCode":"GEISHA HACSA WASHED-15KG","supplier":"JANSON","description":"JANSON GEISHA HACSA WASHED (15KG/CTN)","uom":"CTN","kgPerUom":15.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"PAY60S100","oldCode":"GEISHA HACSA WASHED-10KG","supplier":"JANSON","description":"JANSON GEISHA HACSA WASHED (10KG/CTN)","uom":"CTN","kgPerUom":10.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"PAY60S101","oldCode":"GEISHA HACSA WASHED-10KG","supplier":"JANSON","description":"JANSON GEISHA HACSA WASHED (10KG/CTN)","uom":"CTN","kgPerUom":10.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"PAY60S102","oldCode":"GEISHA HACSA WASHED-10KG","supplier":"JANSON","description":"JANSON GEISHA HACSA WASHED (10KG/CTN)","uom":"CTN","kgPerUom":10.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"PAY60S103","oldCode":"GEISHA HACSA WASHED-20KG","supplier":"JANSON","description":"JANSON GEISHA HACSA WASHED (20KG/CTN)","uom":"CTN","kgPerUom":20.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"PAY60S104","oldCode":"GEISHA ALPES NATURAL-20KG","supplier":"JANSON","description":"JANSON GEISHA ALPES NATURAL (20KG/CTN)","uom":"CTN","kgPerUom":20.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"PAY68S096","oldCode":"GEISHA WASHED-22.2KG","supplier":"BLACKMOON","description":"PANAMA BLACK MOON FARM COFFEE GREEN BEANS GEISHA WASHED (22.2KG/CTN)","uom":"CTN","kgPerUom":22.2,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"PAY68S097","oldCode":"ANAEROBIC NATURAL","supplier":"BLACKMOON","description":"PANAMA BLACKMOON GEISHA ANAEROBIC NATURAL LOTMYS8 - 9KG","uom":"CTN","kgPerUom":9.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"PAY59S091","oldCode":"-","supplier":"LERIDA COFFEE ESTATE","description":"PANAMA LERIDA GEISHA HONEY 0466","uom":"CTN","kgPerUom":15.42,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"BRC62S008","oldCode":"-","supplier":"CARMO","description":"BRAZIL AMAZONIA FAZENDA IRMAS PEREIRA ARARA NATURAL NY2/3 SC16 UP - 30KG / BAG","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":4470.0,"stockBags":149.0},{"code":"BRC62S009","oldCode":"-","supplier":"CARMO","description":"BRAZIL AMAZONIA FAZENDA SANTA LUCIA YELLOW BOURBON NATURAL NY2/3 SC 16 UP - 30KG","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":3960.0,"stockBags":132.0},{"code":"BRC62S018","oldCode":"-","supplier":"CARMO","description":"BRAZIL AMAZONIA SANTA LUCIA YELLOW CATUAI - 30KG / BAG","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":1650.0,"stockBags":55.0},{"code":"PAR59S087","oldCode":"-","supplier":"LERIDA COFFEE ESTATE","description":"PANAMA LERIDA TYPICA NAWAL 30KG / BAG","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":150.0,"stockBags":5.0},{"code":"PAR59S088","oldCode":"-","supplier":"LERIDA COFFEE ESTATE","description":"PANAMA LERIDA CATUAI WASHED 30KG / BAG","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":30.0,"stockBags":1.0},{"code":"PAR67S083","oldCode":"-","supplier":"El BAJAREQUE","description":"PANAMA EL BAJAREQUE PACAMARA 20KG / CTN","uom":"CTN","kgPerUom":20.0,"pricePerKg":null,"stockKg":80.0,"stockBags":4.0},{"code":"PAR67S086","oldCode":"-","supplier":"El BAJAREQUE","description":"PANAMA CATUALEL BAJAREQUE DOUBLE FERMENTATION 30KG / CTN","uom":"BAG","kgPerUom":30.0,"pricePerKg":null,"stockKg":120.0,"stockBags":4.0},{"code":"PAY59S089","oldCode":"-","supplier":"LERIDA COFFEE ESTATE","description":"PANAMA LERIDA GEISHA HONEY NAWAL 22.68KG / CTN","uom":"CTN","kgPerUom":22.68,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"PAY59S090","oldCode":"-","supplier":"LERIDA COFFEE ESTATE","description":"PANAMA LERIDA GEISHA WASHED 22.68KG / CTN","uom":"CTN","kgPerUom":22.68,"pricePerKg":null,"stockKg":476.28,"stockBags":21.0},{"code":"PAY67S084","oldCode":"-","supplier":"El BAJAREQUE","description":"PANAMA GEISHA EL BAJAREQUE LAVADO 20KG / CTN","uom":"CTN","kgPerUom":20.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"PAY67S085","oldCode":"-","supplier":"El BAJAREQUE","description":"PANAMA GEISHA EL BAJAREQUE 20KG / CTN","uom":"CTN","kgPerUom":20.0,"pricePerKg":null,"stockKg":0.0,"stockBags":0.0},{"code":"LACD0202","oldCode":"-","supplier":"LDC","description":"LAOS ARABICA GRADE 1 SCREEN 16STD (60KG/BAG)","uom":"BAG","kgPerUom":60.0,"pricePerKg":null,"stockKg":900.0,"stockBags":15.0}];
+const SEED_STATE = {"reportDate":"2026-06-02","currency":"MYR","products":[{"code":"BRC02S108","oldCode":"SANTOS NY2 SCR 17/18-30KG","supplier":"LDC","description":"BRAZIL ARABICA COFFEE SANTOS NY2 SCR 17/18 FINE CUP (GRAIN PRO) (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"BRC02S120","oldCode":"NY2 17/18 FC CERRADO-30KG","supplier":"LDC","description":"BRAZIL ARABICA COFFEE NY2 17/18 FC CERRADO (GRAIN PRO) (30KG-BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":6960,"stockBags":232},{"code":"BRC62S019","oldCode":"YELLOW BOURBON-NAT SCRN 16 UP NY2/3-30KG","supplier":"CARMO","description":"AMAZONIA PROFILE-IP FARM YELLOW BOURBON","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":3360,"stockBags":112},{"code":"BRR66S075","oldCode":"MUNDO NOVO NATURAL EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE MUNDO NOVO NATURAL  (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"BRR66S076","oldCode":"RED CATUAI NATURAL EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE RED CATUAI NATURAL (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"BRR66S077","oldCode":"YELLOW BOURBON BOIA EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE YELLOW BOURBON BOIA (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":1200,"stockBags":40},{"code":"BRR66S078","oldCode":"PARAISO COMERCIAL EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE PARAISO COMERCIAL (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":90,"stockBags":3},{"code":"BRR66S079","oldCode":"CATUCAI 785 EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE CATUCAI 785 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":270,"stockBags":9},{"code":"BRR66S080","oldCode":"CATUCAI 81 EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE CATUCAI 81 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":90,"stockBags":3},{"code":"BRR66S081","oldCode":"SUPREME EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE SUPREME (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"BRR66S082","oldCode":"BANANA DJ EIGHTY PLUS - 30KG","supplier":"FAZENDA UM","description":"BRAZIL FAZENDA UM GREEN COFFEE BANANA DJ (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"BRY62S004","oldCode":"NATURAL FERMENTED 15 UP GEISHA-30KG","supplier":"CARMO","description":"SANTUARIO SUL PROJECT","uom":"CTN","kgPerUom":30,"pricePerKg":null,"stockKg":120,"stockBags":4},{"code":"BRY62S005","oldCode":"WASHED 15 UP GEISHA CROP 25/26-30KG","supplier":"CARMO","description":"SANTUARIO SUL PROJECT","uom":"CTN","kgPerUom":30,"pricePerKg":null,"stockKg":150,"stockBags":5},{"code":"BRY62S006","oldCode":"WASHED 15 UP GEISHA-30KG","supplier":"CARMO","description":"SANTUARIO SUL PROJECT","uom":"CTN","kgPerUom":30,"pricePerKg":null,"stockKg":30,"stockBags":1},{"code":"ETC38S051","oldCode":"YIRGACHEFE NATURAL G2","supplier":"ALO","description":"ALO COFFEE YIRGACHEFE NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":1350,"stockBags":45},{"code":"ETC38S052","oldCode":"-","supplier":"ALO","description":"ALO COFFEE YIRGACHEFE WASHED G2 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"ETC38S053","oldCode":"GUJI NATURAL G2","supplier":"ALO","description":"ALO COFFEE GUJI NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":690,"stockBags":23},{"code":"ETC38S054","oldCode":"SIDAMA BONA WASHED G1","supplier":"ALO","description":"ALO COFFEE SIDAMA BONA WASHED G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":210,"stockBags":7},{"code":"ETC38S055","oldCode":"SIDAMA DORAMO WASHED G1","supplier":"ALO","description":"ALO COFFEE SIDAMA DORAMO WASHED G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":900,"stockBags":30},{"code":"ETC38S056","oldCode":"SIDAMA FAFICHO WASHED G1","supplier":"ALO","description":"ALO COFFEE SIDAMA FAFICHO WASHED G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":2040,"stockBags":68},{"code":"ETC38S057","oldCode":"SIDAMA BACHA NATURAL G1","supplier":"ALO","description":"ALO COFFEE SIDAMA BACHA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":3210,"stockBags":107},{"code":"ETC38S058","oldCode":"MIRIGA NATURAL G1","supplier":"ALO","description":"ALO COFFEE MIRIGA NATURAL G1 (30KG/CTN)","uom":"CTN","kgPerUom":30,"pricePerKg":null,"stockKg":90,"stockBags":3},{"code":"ETC38S059","oldCode":"MIRIGA 48HR ANAEROBIC NATURAL G1","supplier":"ALO","description":"ALO COFFEE MIRIGA 48HR ANAEROBIC NATURAL G1 (30KG/CTN)","uom":"CTN","kgPerUom":30,"pricePerKg":null,"stockKg":120,"stockBags":4},{"code":"ETC38S060","oldCode":"CHILAKA HYBRID WASHED","supplier":"ALO","description":"ALO COFFEE CHILAKA HYBRID WASHED (30KG/CTN)","uom":"CTN","kgPerUom":30,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"ETC38S061","oldCode":"CHILAKA 72HR ANAEROBIC NATURAL","supplier":"ALO","description":"ALO COFFEE CHILAKA 72HR ANAEROBIC NATURAL (30KG/CTN)","uom":"CTN","kgPerUom":30,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"ETC65S071","oldCode":"SIDAMA BOMBO NATURAL G2-30KG","supplier":"ARDENT","description":"SIDAMA BOMBO NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":1230,"stockBags":41},{"code":"ETC65S072","oldCode":"SIDAMA NATURAL G2-30KG","supplier":"ARDENT","description":"SIDAMA NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":2070,"stockBags":69},{"code":"ETC65S073","oldCode":"GUJI NATURAL G2","supplier":"ARDENT","description":"GUJI NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":420,"stockBags":14},{"code":"ETC65S074","oldCode":"GUJI DIMTU NATURAL G2-30KG","supplier":"ARDENT","description":"GUJI DIMTU NATURAL G2 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":1070,"stockBags":35.67},{"code":"ETE48R259","oldCode":"WEST ARSI WASHED G1","supplier":"DAYE BENSA","description":"DAYE BENSA WEST ARSI WASHED G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":480,"stockBags":16},{"code":"ETE48R260","oldCode":"SIDAMA ABORE NATURAL G1","supplier":"DAYE BENSA","description":"DAYE BENSA SIDAMA ABORE NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"ETE48R261","oldCode":"GUJI WASHED G1","supplier":"DAYE BENSA","description":"DAYE BENSA GUJI WASHED G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":810,"stockBags":27},{"code":"ETE48R262","oldCode":"SIDAMA MITIMA NATURAL G1","supplier":"DAYE BENSA","description":"DAYE BENSA SIDAMA MITIMA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"ETE48R263","oldCode":"SIDAMA WASHED G2","supplier":"DAYE BENSA","description":"DAYE BENSA SIDAMA WASHED G2 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"ETR65S062","oldCode":"SHANTAWENE NATURAL G1-30KG","supplier":"ARDENT","description":"SIDAMA SHANTAWENE NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":1440,"stockBags":48},{"code":"ETR65S063","oldCode":"KERAMO NATURAL G1-30KG","supplier":"ARDENT","description":"SIDAMA KERAMO NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":1470,"stockBags":49},{"code":"ETR65S064","oldCode":"OLONCHO NATURAL G1-30KG","supplier":"ARDENT","description":"SIDAMA OLONCHO NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":1440,"stockBags":48},{"code":"ETR65S065","oldCode":"ARICHA NATURAL G1-30KG","supplier":"ARDENT","description":"YIRGACHEFFE ARICHA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":2010,"stockBags":67},{"code":"ETR65S066","oldCode":"IDIDO NATURAL G1-30KG","supplier":"ARDENT","description":"YIRGACHEFFE IDIDO NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":60,"stockBags":2},{"code":"ETR65S067","oldCode":"KONGA NATURAL G1-30KG","supplier":"ARDENT","description":"YIRGACHEFFE KONGA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":600,"stockBags":20},{"code":"ETR65S068","oldCode":"HAMBELLA NATURAL G1-30KG","supplier":"ARDENT","description":"GUJI HAMBELLA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":750,"stockBags":25},{"code":"ETR65S069","oldCode":"URAGA NATURAL G1-30KG","supplier":"ARDENT","description":"GUJI URAGA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":1080,"stockBags":36},{"code":"ETR65S070","oldCode":"MICHICHA NATURAL G1-30KG","supplier":"ARDENT","description":"GUJI MICHICHA NATURAL G1 (30KG/BAG)","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":1170,"stockBags":39},{"code":"PAY54S014","oldCode":"SELECTO HONEY 180225","supplier":"LAMASTUS","description":"ALTO QUIEL SELECTO HONEY010225 (20KG/CTN)","uom":"CTN","kgPerUom":20,"pricePerKg":null,"stockKg":80,"stockBags":4},{"code":"PAY54S015","oldCode":"SELECTO NATURAL ANAEROBIC SD T3D 221124","supplier":"LAMASTUS","description":"ALTO QUIEL SELECTO NATURAL ANAEROBIC SLOW DRYT3D081124 (20KG/CTN)","uom":"CTN","kgPerUom":20,"pricePerKg":null,"stockKg":60,"stockBags":3},{"code":"PAY54S016","oldCode":"SELECTO NATURAL 110325","supplier":"LAMASTUS","description":"ALTO QUIEL SELECTO NATURAL280225 (20KG/CTN)","uom":"CTN","kgPerUom":20,"pricePerKg":null,"stockKg":160,"stockBags":8},{"code":"PAY54S017","oldCode":"SELECTO NATURAL 100225","supplier":"LAMASTUS","description":"ALTO QUIEL SELECTO NATURAL310125 (20KG/CTN)","uom":"CTN","kgPerUom":20,"pricePerKg":null,"stockKg":220,"stockBags":11},{"code":"PAY59S092","oldCode":"GEISHA BLACK HONEY 0505-21.17KG","supplier":"LERIDA COFFEE ESTATE","description":"BOXES VACUUM PACKED 21.17 KG","uom":"CTN","kgPerUom":21.17,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"PAY59S093","oldCode":"GEISHA WASHED 0543-15.85KG","supplier":"LERIDA COFFEE ESTATE","description":"BOXES VACUUM PACKED 15.85 KG","uom":"CTN","kgPerUom":15.85,"pricePerKg":null,"stockKg":31.7,"stockBags":2},{"code":"PAY59S094","oldCode":"GEISHA NATURAL 0510-5.4KG","supplier":"LERIDA COFFEE ESTATE","description":"BOX VACUUM PACKED 5.4 KG","uom":"CTN","kgPerUom":5.4,"pricePerKg":null,"stockKg":5.4,"stockBags":1},{"code":"PAY60S099","oldCode":"GEISHA HACSA WASHED-15KG","supplier":"JANSON","description":"JANSON GEISHA HACSA WASHED (15KG/CTN)","uom":"CTN","kgPerUom":15,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"PAY60S100","oldCode":"GEISHA HACSA WASHED-10KG","supplier":"JANSON","description":"JANSON GEISHA HACSA WASHED (10KG/CTN)","uom":"CTN","kgPerUom":10,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"PAY60S101","oldCode":"GEISHA HACSA WASHED-10KG","supplier":"JANSON","description":"JANSON GEISHA HACSA WASHED (10KG/CTN)","uom":"CTN","kgPerUom":10,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"PAY60S102","oldCode":"GEISHA HACSA WASHED-10KG","supplier":"JANSON","description":"JANSON GEISHA HACSA WASHED (10KG/CTN)","uom":"CTN","kgPerUom":10,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"PAY60S103","oldCode":"GEISHA HACSA WASHED-20KG","supplier":"JANSON","description":"JANSON GEISHA HACSA WASHED (20KG/CTN)","uom":"CTN","kgPerUom":20,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"PAY60S104","oldCode":"GEISHA ALPES NATURAL-20KG","supplier":"JANSON","description":"JANSON GEISHA ALPES NATURAL (20KG/CTN)","uom":"CTN","kgPerUom":20,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"PAY68S096","oldCode":"GEISHA WASHED-22.2KG","supplier":"BLACKMOON","description":"PANAMA BLACK MOON FARM COFFEE GREEN BEANS GEISHA WASHED (22.2KG/CTN)","uom":"CTN","kgPerUom":22.2,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"PAY68S097","oldCode":"ANAEROBIC NATURAL","supplier":"BLACKMOON","description":"PANAMA BLACKMOON GEISHA ANAEROBIC NATURAL LOTMYS8 - 9KG","uom":"CTN","kgPerUom":9,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"PAY59S091","oldCode":"-","supplier":"LERIDA COFFEE ESTATE","description":"PANAMA LERIDA GEISHA HONEY 0466","uom":"CTN","kgPerUom":15.42,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"BRC62S008","oldCode":"-","supplier":"CARMO","description":"BRAZIL AMAZONIA FAZENDA IRMAS PEREIRA ARARA NATURAL NY2/3 SC16 UP - 30KG / BAG","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":4470,"stockBags":149},{"code":"BRC62S009","oldCode":"-","supplier":"CARMO","description":"BRAZIL AMAZONIA FAZENDA SANTA LUCIA YELLOW BOURBON NATURAL NY2/3 SC 16 UP - 30KG","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":3960,"stockBags":132},{"code":"BRC62S018","oldCode":"-","supplier":"CARMO","description":"BRAZIL AMAZONIA SANTA LUCIA YELLOW CATUAI - 30KG / BAG","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":1650,"stockBags":55},{"code":"PAR59S087","oldCode":"-","supplier":"LERIDA COFFEE ESTATE","description":"PANAMA LERIDA TYPICA NAWAL 30KG / BAG","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":150,"stockBags":5},{"code":"PAR59S088","oldCode":"-","supplier":"LERIDA COFFEE ESTATE","description":"PANAMA LERIDA CATUAI WASHED 30KG / BAG","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":30,"stockBags":1},{"code":"PAR67S083","oldCode":"-","supplier":"El BAJAREQUE","description":"PANAMA EL BAJAREQUE PACAMARA 20KG / CTN","uom":"CTN","kgPerUom":20,"pricePerKg":null,"stockKg":80,"stockBags":4},{"code":"PAR67S086","oldCode":"-","supplier":"El BAJAREQUE","description":"PANAMA CATUALEL BAJAREQUE DOUBLE FERMENTATION 30KG / CTN","uom":"BAG","kgPerUom":30,"pricePerKg":null,"stockKg":120,"stockBags":4},{"code":"PAY59S089","oldCode":"-","supplier":"LERIDA COFFEE ESTATE","description":"PANAMA LERIDA GEISHA HONEY NAWAL 22.68KG / CTN","uom":"CTN","kgPerUom":22.68,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"PAY59S090","oldCode":"-","supplier":"LERIDA COFFEE ESTATE","description":"PANAMA LERIDA GEISHA WASHED 22.68KG / CTN","uom":"CTN","kgPerUom":22.68,"pricePerKg":null,"stockKg":476.28,"stockBags":21},{"code":"PAY67S084","oldCode":"-","supplier":"El BAJAREQUE","description":"PANAMA GEISHA EL BAJAREQUE LAVADO 20KG / CTN","uom":"CTN","kgPerUom":20,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"PAY67S085","oldCode":"-","supplier":"El BAJAREQUE","description":"PANAMA GEISHA EL BAJAREQUE 20KG / CTN","uom":"CTN","kgPerUom":20,"pricePerKg":null,"stockKg":0,"stockBags":0},{"code":"LACD0202","oldCode":"-","supplier":"LDC","description":"LAOS ARABICA GRADE 1 SCREEN 16STD (60KG/BAG)","uom":"BAG","kgPerUom":60,"pricePerKg":null,"stockKg":900,"stockBags":15}],"contracts":[{"id":"xwr24cdw","customer":"Ghostbird","productCode":"PAY54S016","totalKg":160,"year":2026,"start":6,"end":12,"overrides":{},"note":""},{"id":"xsbylfjw","customer":"Seafarers","productCode":"BRC02S120","totalKg":2100,"year":2026,"start":1,"end":12,"overrides":{},"note":""},{"id":"xp5v4bq7","customer":"Curate","productCode":"ETC38S051","totalKg":1350,"year":2026,"start":1,"end":12,"overrides":{},"note":""},{"id":"x4sqtrwd","customer":"Curate","productCode":"ETC65S072","totalKg":600,"year":2026,"start":6,"end":6,"overrides":{},"note":""},{"id":"xe1ihbyn","customer":"103 Jeffery","productCode":"ETC38S057","totalKg":420,"year":2026,"start":6,"end":12,"overrides":{},"note":""},{"id":"xyy6lmqj","customer":"Ghostbird","productCode":"ETC65S072","totalKg":2070,"year":2026,"start":6,"end":12,"overrides":{},"note":""},{"id":"x4smp7tm","customer":"Ghostbird","productCode":"BRC02S120","totalKg":14000,"year":2026,"start":6,"end":12,"overrides":{},"note":""},{"id":"xe7gp647","customer":"Cold blue coffee","productCode":"ETC38S054","totalKg":90,"year":2026,"start":7,"end":9,"overrides":{},"note":""}],"orders":[{"id":"x8ilrssd","customer":"103 Jeffery","productCode":"ETC38S057","date":"2026-06-02","kg":120,"pricePerKg":15.14,"contractId":"xe1ihbyn","note":""},{"id":"xjsb3kv3","customer":"Contour","productCode":"ETC65S073","date":"2026-06-04","kg":240,"pricePerKg":0,"contractId":null,"note":""},{"id":"xz4yzbxw","customer":"Contour","productCode":"ETC38S054","date":"2026-06-04","kg":120,"pricePerKg":0,"contractId":null,"note":""},{"id":"xmbl4m1h","customer":"Contour","productCode":"ETC38S057","date":"2026-06-04","kg":180,"pricePerKg":0,"contractId":null,"note":""}]};
+const REPORT_DATE = "2026-06-02";
+const STORE_KEY = "awm_coffee_state_v3";
+
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+let state = load();
+
+/* ---- Supabase <-> state mapping ----
+   The whole app keeps using the in-memory `state` object exactly as before.
+   load() pulls the three tables into that shape; save() mirrors it back. */
+function rowsToProduct(r){ return {code:r.code, oldCode:r.old_code, supplier:r.supplier, description:r.description, uom:r.uom, kgPerUom:r.kg_per_uom, pricePerKg:r.price_per_kg, stockKg:Number(r.stock_kg)||0, stockBags:Number(r.stock_bags)||0, id:r.code}; }
+function productToRow(p){ return {code:p.code, old_code:p.oldCode??null, supplier:p.supplier??null, description:p.description??null, uom:p.uom??null, kg_per_uom:p.kgPerUom??null, price_per_kg:(p.pricePerKg===''||p.pricePerKg===undefined)?null:p.pricePerKg, stock_kg:p.stockKg??0, stock_bags:p.stockBags??0}; }
+function rowsToContract(r){ const c={id:r.id, customer:r.customer, productCode:r.product_code, totalKg:Number(r.total_kg)||0, year:r.year, start:r.start_month, end:r.end_month, overrides:r.overrides||{}, note:r.note||"", items:(r.items&&Array.isArray(r.items))?r.items:null}; normalizeContract(c); return c; }
+function contractToRow(c){ normalizeContract(c); return {id:c.id, customer:c.customer??null, product_code:c.items[0].productCode??null, total_kg:contractTotalKg(c), year:c.year??null, start_month:c.start??null, end_month:c.end??null, overrides:c.items[0].overrides||{}, note:c.note||"", items:c.items}; }
+function rowsToOrder(r){ return {id:r.id, customer:r.customer, productCode:r.product_code, date:r.order_date, kg:Number(r.kg)||0, pricePerKg:Number(r.price_per_kg)||0, contractId:r.contract_id||null, note:r.note||""}; }
+function orderToRow(o){ return {id:o.id, customer:o.customer??null, product_code:o.productCode??null, order_date:o.date??null, kg:o.kg??0, price_per_kg:o.pricePerKg??0, contract_id:o.contractId||null, note:o.note||""}; }
+
+/* ---- supply chain table mappings ---- */
+function rowsToInbound(r){ return {id:r.id, supplier:r.supplier||'', ref:r.ref||'', eta:r.eta||'', status:r.status||'transit', receivedDate:r.received_date||null, note:r.note||'', lines:Array.isArray(r.lines)?r.lines:[]}; }
+function inboundToRow(s){ return {id:s.id, supplier:s.supplier||null, ref:s.ref||null, eta:s.eta||null, status:s.status||'transit', received_date:s.receivedDate||null, note:s.note||'', lines:s.lines||[]}; }
+function rowsToTransfer(r){ return {id:r.id, destination:r.destination, ref:r.ref||'', date:r.transfer_date||'', status:r.status||'draft', shippedDate:r.shipped_date||null, receivedDate:r.received_date||null, note:r.note||'', lines:Array.isArray(r.lines)?r.lines:[]}; }
+function transferToRow(t){ return {id:t.id, destination:t.destination, ref:t.ref||null, transfer_date:t.date||null, status:t.status||'draft', shipped_date:t.shippedDate||null, received_date:t.receivedDate||null, note:t.note||'', lines:t.lines||[]}; }
+function rowsToCS(r){ return {productCode:r.product_code, country:r.country, kg:Number(r.kg)||0, bags:Number(r.bags)||0}; }
+function csToRow(r){ return {product_code:r.productCode, country:r.country, kg:r.kg||0, bags:r.bags||0}; }
+
+let supplyTablesWarned=false;
+function warnSupplyTables(){
+  if(supplyTablesWarned) return; supplyTablesWarned=true;
+  toast("Supply-chain tables missing in Supabase — run the setup SQL (see supabase_setup.sql)", true);
+}
+async function loadSupplyTables(s){
+  try{
+    const [ir,tr,cr] = await Promise.all([
+      sb.from('inbound_shipments').select('*'),
+      sb.from('transfers').select('*'),
+      sb.from('country_stock').select('*'),
+    ]);
+    if(ir.error||tr.error||cr.error){ console.error(ir.error||tr.error||cr.error); warnSupplyTables(); s.inbound=[];s.transfers=[];s.countryStock=[]; return; }
+    s.inbound      = (ir.data||[]).map(rowsToInbound);
+    s.transfers    = (tr.data||[]).map(rowsToTransfer);
+    s.countryStock = (cr.data||[]).map(rowsToCS);
+  }catch(e){ console.error("Supply tables load failed", e); warnSupplyTables(); s.inbound=[];s.transfers=[];s.countryStock=[]; }
+}
+async function syncSupplyTables(){
+  try{
+    const inbound   = (state.inbound||[]).map(inboundToRow);
+    const transfers = (state.transfers||[]).map(transferToRow);
+    const cstock    = (state.countryStock||[]).map(csToRow);
+    if(inbound.length)  { const r=await sb.from('inbound_shipments').upsert(inbound,{onConflict:'id'}); if(r.error) throw r.error; }
+    if(transfers.length){ const r=await sb.from('transfers').upsert(transfers,{onConflict:'id'}); if(r.error) throw r.error; }
+    if(cstock.length)   { const r=await sb.from('country_stock').upsert(cstock,{onConflict:'product_code,country'}); if(r.error) throw r.error; }
+    const keepI=inbound.map(x=>x.id), keepT=transfers.map(x=>x.id);
+    if(keepI.length){ const r=await sb.from('inbound_shipments').delete().not('id','in','('+keepI.map(x=>JSON.stringify(x)).join(',')+')'); if(r.error) throw r.error; }
+    else { await sb.from('inbound_shipments').delete().neq('id',''); }
+    if(keepT.length){ const r=await sb.from('transfers').delete().not('id','in','('+keepT.map(x=>JSON.stringify(x)).join(',')+')'); if(r.error) throw r.error; }
+    else { await sb.from('transfers').delete().neq('id',''); }
+  }catch(e){ console.error("Supply sync failed", e); warnSupplyTables(); }
+}
+
+async function loadFromSupabase(){
+  const [pr, cr, or] = await Promise.all([
+    sb.from('products').select('*'),
+    sb.from('contracts').select('*'),
+    sb.from('orders').select('*'),
+  ]);
+  if(pr.error) throw pr.error; if(cr.error) throw cr.error; if(or.error) throw or.error;
+  const s = fresh();              // gives currency/reportDate defaults + structure
+  s.products  = (pr.data||[]).map(rowsToProduct);
+  s.contracts = (cr.data||[]).map(rowsToContract);
+  s.orders    = (or.data||[]).map(rowsToOrder);
+  await loadSupplyTables(s);
+  // derive a sensible reportDate: if products exist we keep the seed/default; real date is informational
+  return s;
+}
+
+/* save(): mirror current in-memory state to Supabase.
+   Strategy = upsert everything currently in state, then delete rows that were removed.
+   Debounced so rapid edits collapse into one sync. */
+let _saveTimer=null, _saving=false, _saveAgain=false;
+function save(){
+  if(!sb){ toast("Not connected — change not saved", true); return; }
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(syncNow, 250);
+}
+async function syncNow(){
+  if(_saving){ _saveAgain=true; return; }
+  _saving=true;
+  try{
+    const products  = state.products.map(productToRow);
+    const contracts = state.contracts.map(contractToRow);
+    const orders    = state.orders.map(orderToRow);
+
+    // upsert current rows
+    if(products.length)  { const r=await sb.from('products').upsert(products,{onConflict:'code'}); if(r.error) throw r.error; }
+    if(contracts.length) { const r=await sb.from('contracts').upsert(contracts,{onConflict:'id'}); if(r.error) throw r.error; }
+    if(orders.length)    { const r=await sb.from('orders').upsert(orders,{onConflict:'id'}); if(r.error) throw r.error; }
+
+    // delete rows no longer present (contracts & orders can be removed in-app)
+    const keepC = contracts.map(c=>c.id);
+    const keepO = orders.map(o=>o.id);
+    if(keepC.length){ const r=await sb.from('contracts').delete().not('id','in','('+keepC.map(x=>JSON.stringify(x)).join(',')+')'); if(r.error) throw r.error; }
+    else { await sb.from('contracts').delete().neq('id',''); }
+    if(keepO.length){ const r=await sb.from('orders').delete().not('id','in','('+keepO.map(x=>JSON.stringify(x)).join(',')+')'); if(r.error) throw r.error; }
+    else { await sb.from('orders').delete().neq('id',''); }
+
+    await syncSupplyTables();
+  }catch(e){
+    console.error("Sync failed", e);
+    toast("Save failed — check connection", true);
+  }finally{
+    _saving=false;
+    if(_saveAgain){ _saveAgain=false; syncNow(); }
+  }
+}
+function load(){ return fresh(); } // synchronous placeholder; real data arrives via boot()
+function fresh(){
+  // Hydrate from the embedded backup (orders + contracts + stock) so the app opens ready to use.
+  const s = JSON.parse(JSON.stringify(SEED_STATE));
+  s.products = s.products.map(p=>({...p, id: p.code || uid()}));
+  s.contracts = s.contracts || [];
+  s.orders = s.orders || [];
+  s.currency = s.currency || "MYR";
+  s.reportDate = s.reportDate || REPORT_DATE;
+  s.inbound = []; s.transfers = []; s.countryStock = [];
+  s.createdAt = Date.now();
+  return s;
+}
+function uid(){ return 'x'+Math.random().toString(36).slice(2,9); }
+
+/* ----- derived ----- */
+function product(code){ return state.products.find(p=>p.code===code); }
+
+/* ---- contract item model ----
+   A contract has items: [{productCode, totalKg, overrides:{}}].
+   Legacy single-coffee contracts (productCode/totalKg/overrides at top level)
+   are normalized into a one-item list by normalizeContract(). */
+function normalizeContract(c){
+  if(!c.items || !Array.isArray(c.items) || c.items.length===0){
+    c.items = [{ productCode:c.productCode, totalKg:c.totalKg||0, overrides:c.overrides||{} }];
+  }
+  // keep legacy mirror fields pointed at first item (for any stray reads)
+  c.productCode = c.items[0].productCode;
+  c.totalKg = c.items.reduce((s,it)=>s+(it.totalKg||0),0);
+  return c;
+}
+function contractItems(c){ normalizeContract(c); return c.items; }
+function contractTotalKg(c){ return contractItems(c).reduce((s,it)=>s+(it.totalKg||0),0); }
+
+function committedFor(code){
+  // FULL contracted volume for this coffee, summed across every contract LINE that
+  // names this coffee. The whole contracted amount stays carved out of sellable;
+  // fulfilling it with orders does NOT shrink this, so sellable stays flat as you ship.
+  let t=0;
+  state.contracts.forEach(c=>contractItems(c).forEach(it=>{ if(it.productCode===code) t+=it.totalKg||0; }));
+  return t;
+}
+// kg ordered for this coffee that is NOT tied to a contract (spot sales) — these cut stock directly
+function spotOrderedFor(code){
+  return state.orders.filter(o=>o.productCode===code && !o.contractId).reduce((s,o)=>s+o.kg,0);
+}
+// ordered against a contract; optionally narrowed to one coffee line within it
+function orderedAgainst(contractId, code){
+  return state.orders.filter(o=>o.contractId===contractId && (code===undefined||o.productCode===code)).reduce((s,o)=>s+o.kg,0);
+}
+function orderedTotal(code){ return state.orders.filter(o=>o.productCode===code).reduce((s,o)=>s+o.kg,0); }
+function sellableKg(code){
+  const p=product(code); if(!p) return 0;
+  return Math.max(0, p.stockKg - committedFor(code) - spotOrderedFor(code));
+}
+function kgToBags(code,kg){ const p=product(code); const k=p&&p.kgPerUom?p.kgPerUom:30; return kg/k; }
+function fmt(n,d=0){ if(n===null||n===undefined||isNaN(n)) return "0"; return Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function money(n){ if(n===null||n===undefined||n==="") return "—"; return "RM "+fmt(n,2); }
+function hasPrice(p){ return p && p.pricePerKg!==null && p.pricePerKg!==undefined && p.pricePerKg!==""; }
+
+/* ============================== RENDER ============================== */
+const main = document.getElementById('main');
+document.getElementById('reportDate').innerHTML = "Stock as of <b>"+state.reportDate+"</b>";
+let view = "inventory";
+let invSort = {key:"description",dir:1};
+let invSearch="", invSupplier="", invStockFilter="all";
+
+document.getElementById('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  view=b.dataset.v;
+  [...document.querySelectorAll('#tabs button')].forEach(x=>x.classList.toggle('active',x===b));
+  render();
+});
+
+function render(){
+  if(view==="inventory") renderInventory();
+  else if(view==="orders") renderOrders();
+  else if(view==="inbound") renderInbound();
+  else if(view==="transfers") renderTransfers();
+  else if(view==="network") renderNetwork();
+  else if(view==="contracts") renderContracts();
+  else if(view==="timeline") renderTimeline();
+  else if(view==="data") renderData();
+}
+
+/* ---------- INVENTORY ---------- */
+function renderInventory(){
+  const ps = state.products;
+  const totStockKg = ps.reduce((s,p)=>s+p.stockKg,0);
+  const totSellKg = ps.reduce((s,p)=>s+sellableKg(p.code),0);
+  const totCommit = ps.reduce((s,p)=>s+committedFor(p.code),0);
+  const stockValue = ps.reduce((s,p)=>s+p.stockKg*(hasPrice(p)?p.pricePerKg:0),0);
+  const lowCount = ps.filter(p=>p.stockKg>0 && sellableKg(p.code)<=p.stockKg*0.15).length;
+  const suppliers=[...new Set(ps.map(p=>p.supplier).filter(Boolean))].sort();
+
+  main.innerHTML = `
+    <h2 class="view-title">Inventory</h2>
+    <div class="view-sub">${ps.length} coffees · sellable = warehouse stock minus committed contract volume</div>
+    <div class="stats">
+      <div class="stat"><div class="k">Warehouse stock</div><div class="v">${fmt(totStockKg)}<small> kg</small></div></div>
+      <div class="stat leaf"><div class="k">Sellable now</div><div class="v">${fmt(totSellKg)}<small> kg</small></div></div>
+      <div class="stat crim"><div class="k">Committed to contracts</div><div class="v">${fmt(totCommit)}<small> kg</small></div></div>
+      <div class="stat"><div class="k">Stock value (cost)</div><div class="v">${money(stockValue)}</div></div>
+      <div class="stat warnb"><div class="k">Low / tight</div><div class="v">${lowCount}<small> items</small></div></div>
+    </div>
+    <div class="bar">
+      <input class="search" id="invSearch" list="coffeeNames" placeholder="Search coffee, code or supplier…" value="${esc(invSearch)}" autocomplete="off">
+      <datalist id="coffeeNames">${[...new Set(ps.map(p=>p.description).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
+      <select id="invSupplier"><option value="">All suppliers</option>${suppliers.map(s=>`<option ${s===invSupplier?'selected':''}>${esc(s)}</option>`).join('')}</select>
+      <select id="invStockFilter">
+        <option value="all" ${invStockFilter==='all'?'selected':''}>All items</option>
+        <option value="instock" ${invStockFilter==='instock'?'selected':''}>In stock</option>
+        <option value="sellable" ${invStockFilter==='sellable'?'selected':''}>Sellable &gt; 0</option>
+        <option value="committed" ${invStockFilter==='committed'?'selected':''}>Has commitments</option>
+      </select>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th data-k="description">Coffee ${sortMark('description')}</th>
+          <th data-k="supplier">Supplier ${sortMark('supplier')}</th>
+          <th class="num" data-k="stockKg">Warehouse ${sortMark('stockKg')}</th>
+          <th class="num" data-k="committed">Committed ${sortMark('committed')}</th>
+          <th class="num" data-k="sellable">Sellable ${sortMark('sellable')}</th>
+          <th class="num" data-k="pricePerKg">Price/kg ${sortMark('pricePerKg')}</th>
+          <th>Status</th>
+        </tr></thead>
+        <tbody id="invBody">
+        ${inventoryRowsHTML()}
+        </tbody>
+      </table>
+    </div>`;
+
+  document.getElementById('invSearch').addEventListener('input',e=>{invSearch=e.target.value;updateInvBody();});
+  document.getElementById('invSupplier').addEventListener('change',e=>{invSupplier=e.target.value;updateInvBody();});
+  document.getElementById('invStockFilter').addEventListener('change',e=>{invStockFilter=e.target.value;updateInvBody();});
+  [...main.querySelectorAll('thead th[data-k]')].forEach(th=>th.addEventListener('click',()=>{
+    const key=th.dataset.k; if(invSort.key===key) invSort.dir*=-1; else {invSort.key=key;invSort.dir=1;}
+    renderInventory();
+  }));
+}
+function updateInvBody(){ const b=document.getElementById('invBody'); if(b) b.innerHTML=inventoryRowsHTML(); }
+function inventoryRowsHTML(){
+  const ps = state.products;
+  let rows = ps.filter(p=>{
+    const t=(p.description+' '+p.code+' '+p.oldCode+' '+p.supplier).toLowerCase();
+    if(invSearch && !t.includes(invSearch.toLowerCase())) return false;
+    if(invSupplier && p.supplier!==invSupplier) return false;
+    const sell=sellableKg(p.code);
+    if(invStockFilter==="instock" && p.stockKg<=0) return false;
+    if(invStockFilter==="sellable" && sell<=0) return false;
+    if(invStockFilter==="committed" && committedFor(p.code)<=0) return false;
+    return true;
+  });
+  const k=invSort.key,dir=invSort.dir;
+  rows.sort((a,b)=>{
+    let va,vb;
+    if(k==="sellable"){va=sellableKg(a.code);vb=sellableKg(b.code);}
+    else if(k==="committed"){va=committedFor(a.code);vb=committedFor(b.code);}
+    else {va=a[k];vb=b[k];}
+    if(typeof va==="string"){return va.localeCompare(vb)*dir;}
+    return ((va||0)-(vb||0))*dir;
+  });
+  return rows.length? rows.map(p=>{
+    const sell=sellableKg(p.code), commit=committedFor(p.code);
+    let st='ok',label='Sellable';
+    if(p.stockKg<=0){st='bad';label='Out of stock';}
+    else if(sell<=0){st='bad';label='Fully committed';}
+    else if(sell<=p.stockKg*0.15){st='warn';label='Low';}
+    return `<tr>
+      <td>
+        <div>${esc(p.description||p.oldCode||p.code)}</div>
+        <div class="linkrow"><span class="code">${esc(p.code)}</span>${p.oldCode?`<span class="muted">· ${esc(p.oldCode)}</span>`:''}</div>
+      </td>
+      <td class="sup">${esc(p.supplier||'—')}</td>
+      <td class="num">${fmt(p.stockKg)} kg<br><span class="muted">${fmt(p.stockBags,0)} bags</span>${incomingKg(p.code)>0?`<br><span style="font-size:11px;color:var(--bean)">+${fmt(incomingKg(p.code))} kg incoming</span>`:''}</td>
+      <td class="num">${commit>0?fmt(commit)+' kg':'<span class="muted">—</span>'}</td>
+      <td class="num sellnum" style="color:${st==='bad'?'var(--bad)':st==='warn'?'var(--warn)':'var(--ok)'}">${fmt(sell)} kg<br><span class="muted" style="font-weight:400">${fmt(kgToBags(p.code,sell),1)} bags</span></td>
+      <td class="num">${money(p.pricePerKg)}</td>
+      <td><span class="pill ${st}"><span class="dot" style="background:currentColor"></span>${label}</span></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="7"><div class="empty"><div class="big">No matching coffees</div>Try clearing the filters.</div></td></tr>`;
+}
+let dbT; function debouncedRows(){clearTimeout(dbT);dbT=setTimeout(renderInventory,160);}
+function sortMark(k){ return invSort.key===k? (invSort.dir>0?'▲':'▼'):''; }
+
+/* ---------- ORDERS ---------- */
+let ordSearch="";
+function ordersGroups(){
+  // group order rows that share the same customer + date (one "order" = several coffee lines)
+  const map=new Map();
+  state.orders.forEach(o=>{
+    const key=o.customer+'|'+o.date;
+    if(!map.has(key)) map.set(key,{customer:o.customer,date:o.date,lines:[]});
+    map.get(key).lines.push(o);
+  });
+  return [...map.values()].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+}
+function ordersRowsHTML(){
+  const groups=ordersGroups().filter(g=>{
+    if(!ordSearch) return true;
+    const q=ordSearch.toLowerCase();
+    if(g.customer.toLowerCase().includes(q)) return true;
+    return g.lines.some(o=>{ const p=product(o.productCode); return ((p?p.description:'')+' '+o.productCode).toLowerCase().includes(q); });
+  });
+  if(!groups.length) return `<tr><td colspan="8"><div class="empty"><div class="big">No orders yet</div>Click “New order” to log your first customer order.</div></td></tr>`;
+  return groups.map(g=>{
+    return g.lines.map((o,i)=>{
+      const p=product(o.productCode);
+      const c=o.contractId? state.contracts.find(x=>x.id===o.contractId):null;
+      const first=i===0, rs=g.lines.length;
+      return `<tr>
+        ${first?`<td class="num" style="text-align:left" rowspan="${rs}">${o.date}</td>
+        <td rowspan="${rs}"><b>${esc(g.customer)}</b></td>`:''}
+        <td><div>${esc(p?p.description:o.productCode)}</div><div class="code">${esc(o.productCode)}</div>${o.note?`<div class="muted" style="font-size:11px">${esc(o.note)}</div>`:''}</td>
+        <td class="num">${fmt(o.kg)} kg<br><span class="muted">${fmt(kgToBags(o.productCode,o.kg),1)} bags</span></td>
+        <td class="num">${money(o.pricePerKg)}</td>
+        <td class="num">${money(o.kg*o.pricePerKg)}</td>
+        <td>${c?`<span class="tag">${esc(c.customer)} ${c.year}</span>`:'<span class="muted">spot</span>'}</td>
+        <td class="right"><button class="btn danger sm" data-del="${o.id}">Delete</button></td>
+      </tr>`;
+    }).join('');
+  }).join('');
+}
+function updateOrdBody(){ const b=document.getElementById('ordBody'); if(b) b.innerHTML=ordersRowsHTML(); bindOrderDeletes(); }
+function bindOrderDeletes(){
+  [...main.querySelectorAll('[data-del]')].forEach(b=>b.addEventListener('click',()=>{
+    confirmModal("Delete this order line?","The quantity will be returned to sellable stock.",()=>{
+      state.orders=state.orders.filter(o=>o.id!==b.dataset.del);save();toast("Order deleted");renderOrders();
+    });
+  }));
+}
+function renderOrders(){
+  const totKg=state.orders.reduce((s,o)=>s+o.kg,0);
+  const totVal=state.orders.reduce((s,o)=>s+o.kg*o.pricePerKg,0);
+  const custs=new Set(state.orders.map(o=>o.customer)).size;
+
+  main.innerHTML=`
+    <h2 class="view-title">Customer Orders</h2>
+    <div class="view-sub">Each order draws down sellable stock, and contract balance if linked to one. One order can include several coffees.</div>
+    <div class="stats">
+      <div class="stat"><div class="k">Order lines</div><div class="v">${state.orders.length}</div></div>
+      <div class="stat leaf"><div class="k">Total ordered</div><div class="v">${fmt(totKg)}<small> kg</small></div></div>
+      <div class="stat"><div class="k">Order value</div><div class="v">${money(totVal)}</div></div>
+      <div class="stat warnb"><div class="k">Customers</div><div class="v">${custs}</div></div>
+    </div>
+    <div class="bar">
+      <input class="search" id="ordSearch" placeholder="Search by customer or coffee…" value="${esc(ordSearch)}" autocomplete="off">
+      <input type="file" id="invFile" accept=".pdf" style="display:none">
+      <button class="btn ghost" id="importInvoice">Import invoice (PDF)</button>
+      <button class="btn primary" id="newOrder">+ New order</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Date</th><th>Customer</th><th>Coffee</th>
+          <th class="num">Qty</th><th class="num">Price/kg</th><th class="num">Value</th>
+          <th>Contract</th><th></th>
+        </tr></thead>
+        <tbody id="ordBody">
+        ${ordersRowsHTML()}
+        </tbody>
+      </table>
+    </div>`;
+  document.getElementById('ordSearch').addEventListener('input',e=>{ordSearch=e.target.value;updateOrdBody();});
+  document.getElementById('newOrder').addEventListener('click',()=>orderModal());
+  document.getElementById('importInvoice').addEventListener('click',()=>document.getElementById('invFile').click());
+  document.getElementById('invFile').addEventListener('change',importInvoiceFile);
+  bindOrderDeletes();
+}
+
+function orderModal(){
+  const opts=state.products.filter(p=>p.stockKg>0).sort((a,b)=>(a.description||'').localeCompare(b.description||''));
+  let lines=[{}]; // each: rendered fresh; we read values from DOM at save time
+  function lineHTML(idx){
+    return `<div class="ord-line" data-idx="${idx}" style="border:1px solid var(--line2);border-radius:10px;padding:12px;margin-bottom:10px;">
+      <div class="field"><label>Coffee</label>
+        <select class="ol_prod"><option value="">Select coffee…</option>
+        ${opts.map(p=>`<option value="${esc(p.code)}">${esc(p.description||p.code)} — ${esc(p.supplier)}</option>`).join('')}</select>
+      </div>
+      <div class="ol_avail" style="margin:2px 0 8px"></div>
+      <div class="row3">
+        <div class="field"><label>Quantity</label><input class="ol_qty" type="number" min="0" step="any" placeholder="0"></div>
+        <div class="field"><label>Unit</label><select class="ol_unit"><option value="kg">kg</option><option value="bag">bags</option></select></div>
+        <div class="field"><label>Price / kg (MYR)</label><input class="ol_price" type="number" min="0" step="any" placeholder="0.00"></div>
+      </div>
+      <div class="field"><label>Apply to contract</label><select class="ol_contract"><option value="">No — spot sale</option></select></div>
+      <div class="field"><label>Note (optional)</label><input class="ol_note" placeholder="PO number, shipment ref…"></div>
+      <div class="right">${idx>0?`<button class="btn danger sm ol_remove">Remove line</button>`:`<span class="muted" style="font-size:11px">First coffee line</span>`}</div>
+    </div>`;
+  }
+  openModal(`
+    <h3>New customer order</h3>
+    <div class="mh-sub">Add one or more coffees. Stock is checked live per coffee — you can't order more than is sellable.</div>
+    <div class="row2">
+      <div class="field"><label>Customer</label><input id="o_cust" placeholder="e.g. Kopi Roasters Sdn Bhd"></div>
+      <div class="field"><label>Date</label><input id="o_date" type="date" value="${todayISO()}"></div>
+    </div>
+    <div id="o_lines">${lineHTML(0)}</div>
+    <div class="bar"><button class="btn ghost" id="o_addline">+ Add another coffee</button></div>
+    <div id="o_err" class="hint bad" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" id="o_save">Save order</button>
+    </div>
+  `,'wide');
+
+  const linesRoot=document.getElementById('o_lines');
+  function wireLine(el){
+    const prodSel=el.querySelector('.ol_prod');
+    const contractSel=el.querySelector('.ol_contract');
+    const av=el.querySelector('.ol_avail');
+    function refresh(){
+      const code=prodSel.value;
+      if(!code){av.innerHTML='';contractSel.innerHTML='<option value="">No — spot sale</option>';return;}
+      const p=product(code), sell=sellableKg(code);
+      av.innerHTML=`<div class="avail-note"><span>Sellable now for <b style="color:var(--ink)">${esc(p.description||code)}</b></span><span><b>${fmt(sell)} kg</b> · ${fmt(kgToBags(code,sell),1)} bags</span></div>`;
+      const cs=state.contracts.filter(c=>contractItems(c).some(it=>it.productCode===code));
+      contractSel.innerHTML='<option value="">No — spot sale</option>'+cs.map(c=>{
+        const rem=Math.max(0,contractItems(c).filter(it=>it.productCode===code).reduce((s,it)=>s+it.totalKg,0)-orderedAgainst(c.id,code));
+        return `<option value="${c.id}">${esc(c.customer)} · ${c.year} · ${fmt(rem)} kg left</option>`;
+      }).join('');
+    }
+    prodSel.addEventListener('change',refresh);
+    contractSel.addEventListener('change',()=>{
+      const c=state.contracts.find(x=>x.id===contractSel.value);
+      if(c){ const cu=document.getElementById('o_cust'); if(!cu.value.trim()) cu.value=c.customer; }
+    });
+    const rm=el.querySelector('.ol_remove');
+    if(rm) rm.addEventListener('click',()=>{ el.remove(); });
+  }
+  wireLine(linesRoot.querySelector('.ord-line'));
+  let nextIdx=1;
+  document.getElementById('o_addline').addEventListener('click',()=>{
+    const wrap=document.createElement('div'); wrap.innerHTML=lineHTML(nextIdx++);
+    const el=wrap.firstElementChild; linesRoot.appendChild(el); wireLine(el);
+  });
+
+  document.getElementById('o_save').addEventListener('click',()=>{
+    const err=document.getElementById('o_err');
+    function fail(m){err.textContent=m;err.style.display='block';}
+    err.style.display='none';
+    const cust=document.getElementById('o_cust').value.trim();
+    const date=document.getElementById('o_date').value||todayISO();
+    if(!cust) return fail("Enter a customer name.");
+    const lineEls=[...linesRoot.querySelectorAll('.ord-line')];
+    if(!lineEls.length) return fail("Add at least one coffee.");
+
+    // Build candidate orders, validating each against its ceiling. Account for
+    // multiple lines in THIS submission that draw the same coffee/contract.
+    const draftSpot={}, draftContract={}; // running totals within this submission
+    const toAdd=[];
+    for(let n=0;n<lineEls.length;n++){
+      const el=lineEls[n];
+      const code=el.querySelector('.ol_prod').value;
+      const qty=parseFloat(el.querySelector('.ol_qty').value);
+      const unit=el.querySelector('.ol_unit').value;
+      const price=parseFloat(el.querySelector('.ol_price').value)||0;
+      const note=el.querySelector('.ol_note').value.trim();
+      const contractId=el.querySelector('.ol_contract').value||null;
+      if(!code) return fail(`Line ${n+1}: select a coffee.`);
+      if(!qty||qty<=0) return fail(`Line ${n+1}: enter a quantity greater than zero.`);
+      const kg=unit==='bag'? qty*(product(code).kgPerUom||30):qty;
+      if(contractId){
+        const c=state.contracts.find(x=>x.id===contractId);
+        const contractedForCode=contractItems(c).filter(it=>it.productCode===code).reduce((s,it)=>s+it.totalKg,0);
+        const already=orderedAgainst(contractId,code)+(draftContract[contractId+'|'+code]||0);
+        const remaining=Math.max(0, contractedForCode - already);
+        if(kg>remaining+0.001) return fail(`Line ${n+1}: only ${fmt(remaining)} kg left on this contract for ${code} — reduce the quantity.`);
+        draftContract[contractId+'|'+code]=(draftContract[contractId+'|'+code]||0)+kg;
+      } else {
+        const sell=sellableKg(code)-(draftSpot[code]||0);
+        if(kg>sell+0.001) return fail(`Line ${n+1}: only ${fmt(sell)} kg sellable for ${code} — reduce the quantity.`);
+        draftSpot[code]=(draftSpot[code]||0)+kg;
+      }
+      toAdd.push({id:uid(),customer:cust,productCode:code,date,kg,pricePerKg:price,contractId,note});
+    }
+    toAdd.forEach(o=>state.orders.push(o));
+    save();closeModal();toast(toAdd.length>1?`Order saved (${toAdd.length} coffees)`:"Order saved");renderOrders();
+  });
+}
+
+/* ---------- INVOICE IMPORT (PDF -> reviewed order) ---------- */
+function normTxt(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();}
+function knownCustomers(){
+  const set=new Set();
+  (state.orders||[]).forEach(o=>{if(o.customer)set.add(o.customer);});
+  (state.contracts||[]).forEach(c=>{if(c.customer)set.add(c.customer);});
+  return [...set].sort();
+}
+function matchCustomer(name){
+  const nd=normTxt(name); if(!nd) return name||'';
+  for(const c of knownCustomers()){
+    const nc=normTxt(c);
+    if(nc===nd||nc.includes(nd)||nd.includes(nc)) return c;
+  }
+  return name;
+}
+function matchProduct(desc){
+  const nd=normTxt(desc); if(!nd) return null;
+  for(const p of state.products){ if(p.code && nd.includes(normTxt(p.code))) return {code:p.code,score:1}; }
+  let best=null;
+  const dTokens=new Set(nd.split(' '));
+  for(const p of state.products){
+    const cands=[p.oldCode,p.description].filter(c=>c&&c!=='-');
+    for(const c of cands){
+      const nc=normTxt(c); if(!nc) continue;
+      let score=0;
+      if(nc===nd) score=1;
+      else{
+        const cTokens=nc.split(' ').filter(t=>t.length>1);
+        if(cTokens.length){
+          let hit=0; cTokens.forEach(t=>{if(dTokens.has(t))hit++;});
+          score=hit/cTokens.length;
+        }
+        if(nc.includes(nd)||nd.includes(nc)) score=Math.max(score,0.9);
+      }
+      if(!best||score>best.score) best={code:p.code,score};
+    }
+  }
+  return best&&best.score>=0.6? best:null;
+}
+async function extractPdfLines(arrayBuffer){
+  const pdf=await pdfjsLib.getDocument({data:arrayBuffer}).promise;
+  const lines=[];
+  for(let pg=1;pg<=pdf.numPages;pg++){
+    const page=await pdf.getPage(pg);
+    const tc=await page.getTextContent();
+    const items=tc.items.map(it=>({str:String(it.str),x:it.transform[4],y:it.transform[5]})).filter(it=>it.str.trim()!=='');
+    items.sort((a,b)=> (Math.abs(b.y-a.y)>2.5? b.y-a.y : a.x-b.x));
+    const rows=[];
+    items.forEach(it=>{
+      const row=rows.find(r=>Math.abs(r.y-it.y)<2.5);
+      if(row) row.items.push(it); else rows.push({y:it.y,items:[it]});
+    });
+    rows.sort((a,b)=>b.y-a.y);
+    rows.forEach(r=>{
+      r.items.sort((a,b)=>a.x-b.x);
+      const txt=r.items.map(i=>i.str.trim()).join(' ').replace(/\s+/g,' ').trim();
+      if(txt) lines.push(txt);
+    });
+  }
+  return lines;
+}
+function parseInvoiceText(lines){
+  const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  const dateRe=/(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})/i;
+  const toISO=m=>m[3]+'-'+String(MON[m[2].slice(0,3).toLowerCase()]).padStart(2,'0')+'-'+String(parseInt(m[1])).padStart(2,'0');
+  const inv={customer:'',date:'',number:'',items:[]};
+  for(let i=0;i<lines.length&&!inv.number;i++){
+    const m=lines[i].match(/Invoice\s*(?:Number|No\.?)\s*[:\s]*(\S+)?/i);
+    if(m){
+      let cand=(m[1]&&/\d/.test(m[1]))?m[1]:null;
+      if(!cand){ const nx=(lines[i+1]||'').match(/\b([A-Z]{1,6}-?\d{2,})\b/i); if(nx) cand=nx[1]; }
+      if(cand) inv.number=cand.replace(/[^\w-]/g,'');
+    }
+  }
+  if(!inv.number){for(const ln of lines){const m=ln.match(/\b(INV-?\d+)\b/i);if(m){inv.number=m[1];break;}}}
+  for(const ln of lines){
+    const m=ln.match(/^Customer\s+(.+)$/i);
+    if(m){ inv.customer=m[1].replace(/Invoice Number.*$/i,'').trim(); break; }
+  }
+  for(let i=0;i<lines.length&&!inv.date;i++){
+    if(/Invoice Date/i.test(lines[i])){
+      const m=lines[i].match(dateRe)||(lines[i+1]||'').match(dateRe);
+      if(m) inv.date=toISO(m);
+    }
+  }
+  if(!inv.date){for(const ln of lines){const m=ln.match(dateRe);if(m){inv.date=toISO(m);break;}}}
+  if(!inv.date) inv.date=todayISO();
+  if(!inv.customer){
+    const hi=lines.findIndex(l=>/\bINVOICE\b/i.test(l));
+    for(let i=hi+1;i<Math.min(hi+6,lines.length);i++){
+      const l=lines[i];
+      if(!l||/invoice|date|number|page|street|suite|level|jalan|lumpur|malaysia/i.test(l)) continue;
+      if(/^[A-Za-z]/.test(l)&&l.length<60){inv.customer=l.replace(dateRe,'').trim();break;}
+    }
+  }
+  // line items: between the Description/Quantity header and Subtotal/TOTAL
+  let start=lines.findIndex(l=>/description/i.test(l)&&/quantity|qty/i.test(l));
+  let end=lines.findIndex((l,i)=>i>start&&/^\s*(subtotal|total\b|total\s+myr)/i.test(l));
+  if(start<0) start=-1;
+  if(end<0) end=lines.length;
+  const numTok='([\\d,]+(?:\\.\\d+)?)';
+  const itemRe=new RegExp('^(.+?)\\s+'+numTok+'\\s+'+numTok+'(?:\\s+(?:(?!\\d)\\S+(?:\\s+(?!\\d)\\S+)*))?\\s+'+numTok+'$');
+  for(let i=start+1;i<end;i++){
+    const ln=lines[i];
+    if(!ln||/^(sales|tax|tax on sales|tax exempt)$/i.test(ln.trim())) continue;
+    const m=ln.match(itemRe);
+    if(!m) continue;
+    const desc=m[1].trim();
+    if(/^(subtotal|total)/i.test(desc)) continue;
+    const qty=num(m[2]), price=num(m[3]), amount=num(m[4]);
+    if(qty<=0) continue;
+    inv.items.push({desc,qty,price,amount});
+  }
+  return inv;
+}
+function importInvoiceFile(e){
+  const file=e.target.files[0]; if(!file) return;
+  e.target.value='';
+  if(typeof pdfjsLib==='undefined'){toast("PDF reader didn't load — check your internet connection and reload.",true);return;}
+  toast("Reading invoice…");
+  const reader=new FileReader();
+  reader.onload=async()=>{
+    try{
+      const lines=await extractPdfLines(reader.result);
+      const inv=parseInvoiceText(lines);
+      if(!inv.items.length){toast("Couldn't find any line items in this PDF — is it a text invoice (not a scan)?",true);return;}
+      invoiceReviewModal(inv);
+    }catch(err){ console.error(err); toast("Failed to read PDF: "+err.message,true); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+function invoiceReviewModal(inv){
+  const opts=state.products.slice().sort((a,b)=>(a.description||'').localeCompare(b.description||''));
+  const prefCustomer=matchCustomer(inv.customer);
+  const parsed=inv.items.map(it=>({...it,match:matchProduct(it.desc)}));
+  function lineHTML(idx,it){
+    const sel=it.match?it.match.code:'';
+    return `<div class="inv-line" data-idx="${idx}" style="border:1px solid ${it.match?'var(--line2)':'var(--warn)'};border-radius:10px;padding:12px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px">
+        <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--ink2);cursor:pointer">
+          <input type="checkbox" class="il_use" ${it.match?'checked':''} style="width:auto"> Include in order
+        </label>
+        <span class="muted" style="font-size:11px">From invoice: “${esc(it.desc)}” · ${fmt(it.qty,2)} × ${fmt(it.price,2)} = ${fmt(it.amount,2)}</span>
+      </div>
+      <div class="field"><label>Coffee ${it.match?'':'<span style="color:var(--warn)">— no match found, pick one or leave excluded</span>'}</label>
+        <select class="il_prod"><option value="">Not a coffee line (excluded)</option>
+        ${opts.map(p=>`<option value="${esc(p.code)}" ${sel===p.code?'selected':''}>${esc(p.description||p.code)} — ${esc(p.supplier)}</option>`).join('')}</select>
+      </div>
+      <div class="il_avail" style="margin:2px 0 8px"></div>
+      <div class="row3">
+        <div class="field"><label>Quantity</label><input class="il_qty" type="number" min="0" step="any" value="${it.qty}"></div>
+        <div class="field"><label>Unit</label><select class="il_unit"><option value="kg">kg</option><option value="bag">bags / ctn</option></select></div>
+        <div class="field"><label>Price / kg (MYR)</label><input class="il_price" type="number" min="0" step="any" value="${it.price}"></div>
+      </div>
+      <div class="field"><label>Apply to contract</label><select class="il_contract"><option value="">No — spot sale</option></select></div>
+    </div>`;
+  }
+  openModal(`
+    <h3>Review invoice ${esc(inv.number||'')}</h3>
+    <div class="mh-sub">Check every line before confirming — matched coffees are pre-selected, unmatched lines (fees, deposits) are excluded by default. Nothing is saved until you confirm.</div>
+    <div class="row2">
+      <div class="field"><label>Customer</label><input id="iv_cust" value="${esc(prefCustomer)}" list="custNames"><datalist id="custNames">${knownCustomers().map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
+      ${prefCustomer!==inv.customer?`<div class="hint">Invoice says “${esc(inv.customer)}” — matched to existing customer.</div>`:''}</div>
+      <div class="field"><label>Date</label><input id="iv_date" type="date" value="${esc(inv.date)}"></div>
+    </div>
+    <div id="iv_lines">${parsed.map((it,i)=>lineHTML(i,it)).join('')}</div>
+    <div class="field"><label>Note (added to each order line)</label><input id="iv_note" value="${esc(inv.number||'')}" placeholder="Invoice ref…"></div>
+    <div id="iv_err" class="hint bad" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" id="iv_save">Confirm order</button>
+    </div>
+  `,'wide');
+  const root=document.getElementById('iv_lines');
+  [...root.querySelectorAll('.inv-line')].forEach(el=>{
+    const prodSel=el.querySelector('.il_prod');
+    const contractSel=el.querySelector('.il_contract');
+    const useChk=el.querySelector('.il_use');
+    const av=el.querySelector('.il_avail');
+    function refresh(){
+      const code=prodSel.value;
+      if(!code){av.innerHTML='';contractSel.innerHTML='<option value="">No — spot sale</option>';useChk.checked=false;return;}
+      const p=product(code), sell=sellableKg(code);
+      av.innerHTML=`<div class="avail-note"><span>Sellable now for <b style="color:var(--ink)">${esc(p.description||code)}</b></span><span><b>${fmt(sell)} kg</b> · ${fmt(kgToBags(code,sell),1)} bags</span></div>`;
+      const cs=state.contracts.filter(c=>contractItems(c).some(it=>it.productCode===code));
+      contractSel.innerHTML='<option value="">No — spot sale</option>'+cs.map(c=>{
+        const rem=Math.max(0,contractItems(c).filter(it=>it.productCode===code).reduce((s,it)=>s+it.totalKg,0)-orderedAgainst(c.id,code));
+        return `<option value="${c.id}">${esc(c.customer)} · ${c.year} · ${fmt(rem)} kg left</option>`;
+      }).join('');
+      // preselect a contract belonging to this customer if one matches
+      const custNorm=normTxt(document.getElementById('iv_cust').value);
+      const own=cs.find(c=>normTxt(c.customer)===custNorm||normTxt(c.customer).includes(custNorm)||custNorm.includes(normTxt(c.customer)));
+      if(own) contractSel.value=own.id;
+    }
+    prodSel.addEventListener('change',()=>{if(prodSel.value)useChk.checked=true;refresh();});
+    refresh();
+  });
+  document.getElementById('iv_save').addEventListener('click',()=>{
+    const err=document.getElementById('iv_err');
+    const fail=m=>{err.textContent=m;err.style.display='block';};
+    err.style.display='none';
+    const cust=document.getElementById('iv_cust').value.trim();
+    const date=document.getElementById('iv_date').value||todayISO();
+    const note=document.getElementById('iv_note').value.trim();
+    if(!cust) return fail("Enter a customer name.");
+    const lineEls=[...root.querySelectorAll('.inv-line')].filter(el=>el.querySelector('.il_use').checked&&el.querySelector('.il_prod').value);
+    if(!lineEls.length) return fail("No lines are included — tick at least one coffee line.");
+    const draftSpot={}, draftContract={};
+    const toAdd=[];
+    for(let n=0;n<lineEls.length;n++){
+      const el=lineEls[n];
+      const code=el.querySelector('.il_prod').value;
+      const qty=parseFloat(el.querySelector('.il_qty').value);
+      const unit=el.querySelector('.il_unit').value;
+      const price=parseFloat(el.querySelector('.il_price').value)||0;
+      const contractId=el.querySelector('.il_contract').value||null;
+      if(!qty||qty<=0) return fail(`Line ${n+1}: enter a quantity greater than zero.`);
+      const kg=unit==='bag'? qty*((product(code)||{}).kgPerUom||30):qty;
+      if(contractId){
+        const c=state.contracts.find(x=>x.id===contractId);
+        const contractedForCode=contractItems(c).filter(it=>it.productCode===code).reduce((s,it)=>s+it.totalKg,0);
+        const already=orderedAgainst(contractId,code)+(draftContract[contractId+'|'+code]||0);
+        const remaining=Math.max(0,contractedForCode-already);
+        if(kg>remaining+0.001) return fail(`Line ${n+1}: only ${fmt(remaining)} kg left on this contract for ${code} — reduce the quantity or set it to spot.`);
+        draftContract[contractId+'|'+code]=(draftContract[contractId+'|'+code]||0)+kg;
+      } else {
+        const sell=sellableKg(code)-(draftSpot[code]||0);
+        if(kg>sell+0.001) return fail(`Line ${n+1}: only ${fmt(sell)} kg sellable for ${code} — reduce the quantity.`);
+        draftSpot[code]=(draftSpot[code]||0)+kg;
+      }
+      toAdd.push({id:uid(),customer:cust,productCode:code,date,kg,pricePerKg:price,contractId,note});
+    }
+    toAdd.forEach(o=>state.orders.push(o));
+    save();closeModal();
+    toast(`Order saved from invoice (${toAdd.length} coffee line${toAdd.length>1?'s':''})`);
+    view="orders";[...document.querySelectorAll('#tabs button')].forEach(x=>x.classList.toggle('active',x.dataset.v==='orders'));render();
+  });
+}
+
+/* ---------- CONTRACTS ---------- */
+function renderContracts(){
+  const cs=[...state.contracts];
+  const totContract=cs.reduce((s,c)=>s+contractTotalKg(c),0);
+  const totFulfilled=cs.reduce((s,c)=>s+Math.min(contractTotalKg(c),orderedAgainst(c.id)),0);
+  main.innerHTML=`
+    <h2 class="view-title">Contracts</h2>
+    <div class="view-sub">Track total contracted volume per customer and how much remains to ship.</div>
+    <div class="stats">
+      <div class="stat"><div class="k">Active contracts</div><div class="v">${cs.length}</div></div>
+      <div class="stat leaf"><div class="k">Total contracted</div><div class="v">${fmt(totContract)}<small> kg</small></div></div>
+      <div class="stat"><div class="k">Fulfilled</div><div class="v">${fmt(totFulfilled)}<small> kg</small></div></div>
+      <div class="stat crim"><div class="k">Remaining</div><div class="v">${fmt(totContract-totFulfilled)}<small> kg</small></div></div>
+    </div>
+    <div class="bar"><div style="flex:1"></div><button class="btn primary" id="newContract">+ New contract</button></div>
+    ${cs.length? cs.map(c=>contractCard(c)).join('') : `<div class="tablewrap"><div class="empty"><div class="big">No contracts yet</div>Add a contract to start tracking monthly commitments.</div></div>`}
+  `;
+  document.getElementById('newContract').addEventListener('click',()=>contractModal());
+  [...main.querySelectorAll('[data-edit-c]')].forEach(b=>b.addEventListener('click',()=>contractModal(b.dataset.editC)));
+  [...main.querySelectorAll('[data-del-c]')].forEach(b=>b.addEventListener('click',()=>{
+    confirmModal("Delete this contract?","Linked orders will remain but become spot sales.",()=>{
+      const id=b.dataset.delC;
+      state.contracts=state.contracts.filter(c=>c.id!==id);
+      state.orders.forEach(o=>{if(o.contractId===id)o.contractId=null;});
+      save();toast("Contract deleted");renderContracts();
+    });
+  }));
+}
+function contractCard(c){
+  normalizeContract(c);
+  const total=contractTotalKg(c);
+  const orderedAll=orderedAgainst(c.id);
+  const remAll=Math.max(0,total-orderedAll);
+  const pct=total>0?Math.min(100,orderedAll/total*100):0;
+  const itemRows=c.items.map(it=>{
+    const p=product(it.productCode);
+    const ord=orderedAgainst(c.id,it.productCode);
+    const rem=Math.max(0,it.totalKg-ord);
+    const ipct=it.totalKg>0?Math.min(100,ord/it.totalKg*100):0;
+    return `<div style="padding:8px 0;border-top:1px solid var(--line)">
+      <div class="meta" style="margin-bottom:4px">${esc(p?p.description:it.productCode)} · <span class="code">${esc(it.productCode)}</span></div>
+      <div class="cc-prog" style="margin:4px 0"><div style="width:${ipct}%"></div></div>
+      <div class="cc-figs" style="font-size:12px">
+        <span>Contracted <b>${fmt(it.totalKg)} kg</b></span>
+        <span>Fulfilled <b style="color:var(--ok)">${fmt(ord)} kg</b></span>
+        <span>Remaining <b style="color:var(--crimson)">${fmt(rem)} kg</b></span>
+        <span>${ipct.toFixed(0)}%</span>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="contract-card">
+    <div class="cc-head">
+      <div>
+        <div class="cust">${esc(c.customer)}</div>
+        <div class="meta">${c.items.length} coffee${c.items.length>1?'s':''} · ${c.year} · ${MONTHS[c.start-1]}–${MONTHS[c.end-1]}${c.note?' · '+esc(c.note):''}</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost sm" data-edit-c="${c.id}">Edit</button>
+        <button class="btn danger sm" data-del-c="${c.id}">Delete</button>
+      </div>
+    </div>
+    <div class="cc-prog"><div style="width:${pct}%"></div></div>
+    <div class="cc-figs">
+      <span>Total contracted <b>${fmt(total)} kg</b></span>
+      <span>Fulfilled <b style="color:var(--ok)">${fmt(orderedAll)} kg</b></span>
+      <span>Remaining <b style="color:var(--crimson)">${fmt(remAll)} kg</b></span>
+      <span>${pct.toFixed(0)}% complete</span>
+    </div>
+    ${itemRows}
+  </div>`;
+}
+
+function contractModal(editId){
+  const ed = editId? state.contracts.find(c=>c.id===editId):null;
+  if(ed) normalizeContract(ed);
+  const opts=state.products.slice().sort((a,b)=>(a.description||'').localeCompare(b.description||''));
+  const yr=new Date().getFullYear();
+  function itemHTML(idx,it){
+    return `<div class="ct-line" data-idx="${idx}" style="border:1px solid var(--line2);border-radius:10px;padding:12px;margin-bottom:10px;">
+      <div class="field"><label>Coffee</label>
+        <select class="cl_prod"><option value="">Select coffee…</option>
+        ${opts.map(p=>`<option value="${esc(p.code)}" ${it&&it.productCode===p.code?'selected':''}>${esc(p.description||p.code)} — ${esc(p.supplier)}</option>`).join('')}</select>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Contracted amount</label><input class="cl_qty" type="number" min="0" step="any" value="${it?it.totalKg:''}" placeholder="0"></div>
+        <div class="field"><label>Unit</label><select class="cl_unit"><option value="kg">kg</option><option value="bag">bags</option></select></div>
+      </div>
+      <div class="right">${idx>0?`<button class="btn danger sm cl_remove">Remove coffee</button>`:`<span class="muted" style="font-size:11px">First coffee</span>`}</div>
+    </div>`;
+  }
+  const initItems = ed? ed.items : [null];
+  openModal(`
+    <h3>${ed?'Edit':'New'} contract</h3>
+    <div class="mh-sub">One contract can cover several coffees, each with its own contracted amount. Monthly targets default to an even split; override in the Timeline tab.</div>
+    <div class="field"><label>Customer</label><input id="c_cust" value="${ed?esc(ed.customer):''}" placeholder="Customer name"></div>
+    <div id="c_items">${initItems.map((it,i)=>itemHTML(i,it)).join('')}</div>
+    <div class="bar"><button class="btn ghost" id="c_additem">+ Add another coffee</button></div>
+    <div class="row3">
+      <div class="field"><label>Year</label><input id="c_year" type="number" value="${ed?ed.year:yr}"></div>
+      <div class="field"><label>Start month</label><select id="c_start">${MONTHS.map((m,i)=>`<option value="${i+1}" ${ed?(ed.start===i+1?'selected':''):(i===0?'selected':'')}>${m}</option>`).join('')}</select></div>
+      <div class="field"><label>End month</label><select id="c_end">${MONTHS.map((m,i)=>`<option value="${i+1}" ${ed?(ed.end===i+1?'selected':''):(i===11?'selected':'')}>${m}</option>`).join('')}</select></div>
+    </div>
+    <div class="field"><label>Note (optional)</label><input id="c_note" value="${ed?esc(ed.note||''):''}" placeholder="Contract ref, terms…"></div>
+    <div id="c_err" class="hint bad" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" id="c_save">${ed?'Save changes':'Create contract'}</button>
+    </div>
+  `,'wide');
+
+  const itemsRoot=document.getElementById('c_items');
+  function wireItem(el){ const rm=el.querySelector('.cl_remove'); if(rm) rm.addEventListener('click',()=>el.remove()); }
+  [...itemsRoot.querySelectorAll('.ct-line')].forEach(wireItem);
+  let nextIdx=initItems.length;
+  document.getElementById('c_additem').addEventListener('click',()=>{
+    const wrap=document.createElement('div'); wrap.innerHTML=itemHTML(nextIdx++,null);
+    const el=wrap.firstElementChild; itemsRoot.appendChild(el); wireItem(el);
+  });
+
+  document.getElementById('c_save').addEventListener('click',()=>{
+    const err=document.getElementById('c_err');
+    function fail(m){err.textContent=m;err.style.display='block';}
+    err.style.display='none';
+    const cust=document.getElementById('c_cust').value.trim();
+    const year=parseInt(document.getElementById('c_year').value)||yr;
+    const start=parseInt(document.getElementById('c_start').value);
+    const end=parseInt(document.getElementById('c_end').value);
+    const note=document.getElementById('c_note').value.trim();
+    if(!cust) return fail("Enter a customer name.");
+    if(end<start) return fail("End month can't be before start month.");
+    const lineEls=[...itemsRoot.querySelectorAll('.ct-line')];
+    if(!lineEls.length) return fail("Add at least one coffee.");
+    const items=[]; const seen=new Set();
+    for(let n=0;n<lineEls.length;n++){
+      const el=lineEls[n];
+      const code=el.querySelector('.cl_prod').value;
+      const qty=parseFloat(el.querySelector('.cl_qty').value);
+      const unit=el.querySelector('.cl_unit').value;
+      if(!code) return fail(`Coffee ${n+1}: select a coffee.`);
+      if(seen.has(code)) return fail(`Coffee ${n+1}: ${code} is listed twice — combine into one line.`);
+      seen.add(code);
+      if(!qty||qty<=0) return fail(`Coffee ${n+1}: enter a contracted amount.`);
+      const kg=unit==='bag'? qty*(product(code).kgPerUom||30):qty;
+      // preserve existing overrides if editing the same coffee line
+      let overrides={};
+      if(ed){ const prev=ed.items.find(it=>it.productCode===code); if(prev) overrides=prev.overrides||{}; }
+      items.push({productCode:code,totalKg:kg,overrides});
+    }
+    if(ed){ ed.customer=cust; ed.year=year; ed.start=start; ed.end=end; ed.note=note; ed.items=items; normalizeContract(ed); }
+    else { const c={id:uid(),customer:cust,year,start,end,note,items}; normalizeContract(c); state.contracts.push(c); }
+    save();closeModal();toast(ed?"Contract updated":"Contract created");renderContracts();
+  });
+}
+
+/* ---------- TIMELINE ---------- */
+let tlContractId=null, tlCode=null;
+function renderTimeline(){
+  if(state.contracts.length===0){
+    main.innerHTML=`<h2 class="view-title">Timeline</h2><div class="view-sub">Monthly draw-down targets vs actual orders.</div>
+    <div class="tablewrap"><div class="empty"><div class="big">No contracts to show</div>Create a contract first — the timeline tracks its monthly pace.</div></div>`;return;
+  }
+  if(!tlContractId||!state.contracts.find(c=>c.id===tlContractId)) { tlContractId=state.contracts[0].id; tlCode=null; }
+  const c=state.contracts.find(x=>x.id===tlContractId); normalizeContract(c);
+  if(!tlCode||!c.items.find(it=>it.productCode===tlCode)) tlCode=c.items[0].productCode;
+  const item=c.items.find(it=>it.productCode===tlCode);
+  const p=product(tlCode);
+  const months=monthlyPlan(c,item);
+  const totTarget=months.reduce((s,m)=>s+m.target,0);
+  const totActual=months.reduce((s,m)=>s+m.actual,0);
+
+  // build a flat list of contract+coffee options
+  const picks=[];
+  state.contracts.forEach(x=>{ normalizeContract(x); x.items.forEach(it=>picks.push({cid:x.id,code:it.productCode,label:`${x.customer} · ${product(it.productCode)?product(it.productCode).description:it.productCode} · ${x.year}`})); });
+
+  main.innerHTML=`
+    <h2 class="view-title">Contract Timeline</h2>
+    <div class="view-sub">How much each customer must order per month to stay on contract — target vs actual, per coffee.</div>
+    <div class="bar">
+      <select id="tlPick" style="min-width:380px">
+        ${picks.map(pk=>`<option value="${pk.cid}|${pk.code}" ${pk.cid===tlContractId&&pk.code===tlCode?'selected':''}>${esc(pk.label)}</option>`).join('')}
+      </select>
+      <div style="flex:1"></div>
+      <span class="tag">Target ${fmt(totTarget)} kg</span>
+      <span class="tag">Ordered ${fmt(totActual)} kg</span>
+    </div>
+    <div class="contract-card">
+      <div class="cc-head"><div>
+        <div class="cust">${esc(c.customer)}</div>
+        <div class="meta">${esc(p?p.description:tlCode)} · <span class="code">${esc(tlCode)}</span> · ${c.year} · ${MONTHS[c.start-1]}–${MONTHS[c.end-1]} · contracted ${fmt(item.totalKg)} kg</div>
+      </div></div>
+      <div class="timeline">
+        ${months.map(m=>{
+          let cls='t-none',pace='';
+          if(m.inWindow){
+            const diff=m.actual-m.target;
+            if(Math.abs(diff)<0.001){cls='t-ok';pace='On pace';}
+            else if(diff<0){cls='t-behind';pace=fmt(-diff)+' kg behind';}
+            else {cls='t-ahead';pace=fmt(diff)+' kg ahead';}
+          }
+          const ov=item.overrides&&item.overrides[m.idx]!==undefined;
+          return `<div class="tl-cell ${cls} ${ov?'overridden':''}" data-mo="${m.idx}" title="${m.inWindow?pace:'Outside contract window'}">
+            <span class="ed">✎</span>
+            <div class="mo">${MONTHS[m.idx-1]}</div>
+            <div class="target">${m.inWindow?fmt(m.target):'—'}</div>
+            <div class="actual" style="color:${cls==='t-behind'?'var(--bad)':cls==='t-ahead'?'var(--bean)':cls==='t-ok'?'var(--ok)':'var(--ink3)'}">${m.inWindow?fmt(m.actual):''}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="tl-legend">
+        <span><i style="background:var(--ok)"></i> On pace</span>
+        <span><i style="background:var(--bad)"></i> Behind target</span>
+        <span><i style="background:var(--bean)"></i> Ahead</span>
+        <span class="muted">Top number = target · bottom = actually ordered · click a month to override its target · outlined = overridden</span>
+      </div>
+    </div>
+    ${paceSummary(c,item,months)}
+  `;
+  document.getElementById('tlPick').addEventListener('change',e=>{const[cid,code]=e.target.value.split('|');tlContractId=cid;tlCode=code;renderTimeline();});
+  [...main.querySelectorAll('.tl-cell[data-mo]')].forEach(cell=>cell.addEventListener('click',()=>{
+    const mi=parseInt(cell.dataset.mo);
+    const m=months.find(x=>x.idx===mi); if(!m.inWindow) return;
+    overrideModal(c,item,mi,m.target);
+  }));
+}
+function monthlyPlan(c,item){
+  const span=c.end-c.start+1;
+  const evenly=span>0? item.totalKg/span : 0;
+  const ov=item.overrides||{};
+  const out=[];
+  for(let i=1;i<=12;i++){
+    const inWin = i>=c.start && i<=c.end;
+    let target= inWin? evenly : 0;
+    if(ov[i]!==undefined) target=ov[i];
+    const actual=state.orders.filter(o=>o.contractId===c.id && o.productCode===item.productCode && o.date && parseInt(o.date.slice(5,7))===i && parseInt(o.date.slice(0,4))===c.year).reduce((s,o)=>s+o.kg,0);
+    out.push({idx:i,inWindow:inWin,target,actual});
+  }
+  return out;
+}
+function paceSummary(c,item,months){
+  const today=new Date();
+  const curMonth = today.getFullYear()===c.year? today.getMonth()+1 : (today.getFullYear()>c.year?12:0);
+  const dueToDate=months.filter(m=>m.inWindow&&m.idx<=curMonth).reduce((s,m)=>s+m.target,0);
+  const orderedToDate=months.filter(m=>m.inWindow&&m.idx<=curMonth).reduce((s,m)=>s+m.actual,0);
+  const gap=dueToDate-orderedToDate;
+  const remainingMonths=months.filter(m=>m.inWindow&&m.idx>curMonth).length;
+  const rem=Math.max(0,item.totalKg-orderedAgainst(c.id,item.productCode));
+  const needPer = remainingMonths>0? rem/remainingMonths : 0;
+  let msg,cls;
+  if(curMonth===0){msg="Contract hasn't started yet this year.";cls='ok';}
+  else if(gap>0.001){msg=`<b style="color:var(--bad)">${fmt(gap)} kg behind</b> the expected pace through ${MONTHS[Math.min(curMonth,12)-1]}.`;cls='bad';}
+  else {msg=`<b style="color:var(--ok)">On or ahead of pace</b> through ${MONTHS[Math.min(curMonth,12)-1]}.`;cls='ok';}
+  return `<div class="contract-card" style="border-color:var(--line2)">
+    <div class="cc-figs" style="font-size:13px">
+      <span>Status: ${msg}</span>
+    </div>
+    <div class="cc-figs" style="margin-top:10px">
+      <span>Due to date <b>${fmt(dueToDate)} kg</b></span>
+      <span>Ordered to date <b>${fmt(orderedToDate)} kg</b></span>
+      <span>Remaining on this coffee <b style="color:var(--crimson)">${fmt(rem)} kg</b></span>
+      <span>To finish on time, order <b style="color:var(--bean)">${fmt(needPer)} kg/mo</b> over the next ${remainingMonths} month(s)</span>
+    </div>
+  </div>`;
+}
+function overrideModal(c,item,monthIdx,current){
+  if(!item.overrides) item.overrides={};
+  const isOv=item.overrides[monthIdx]!==undefined;
+  openModal(`
+    <h3>${MONTHS[monthIdx-1]} ${c.year} target</h3>
+    <div class="mh-sub">${esc(c.customer)} · ${esc(product(item.productCode)?product(item.productCode).description:item.productCode)}</div>
+    <div class="field"><label>Target for this month (kg)</label><input id="ov_val" type="number" min="0" step="any" value="${fmt(current,2).replace(/,/g,'')}"></div>
+    <div class="hint">Even-split default is recalculated from this coffee's contracted total. Overriding fixes just this month; other months keep the even split.</div>
+    <div class="modal-actions">
+      ${isOv?'<button class="btn ghost" id="ov_reset">Reset to even split</button>':''}
+      <div style="flex:1"></div>
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" id="ov_save">Save target</button>
+    </div>
+  `);
+  document.getElementById('ov_save').addEventListener('click',()=>{
+    const v=parseFloat(document.getElementById('ov_val').value);
+    if(isNaN(v)||v<0){toast("Enter a valid amount",true);return;}
+    item.overrides[monthIdx]=v;save();closeModal();toast("Month target updated");renderTimeline();
+  });
+  if(isOv) document.getElementById('ov_reset').addEventListener('click',()=>{
+    delete item.overrides[monthIdx];save();closeModal();toast("Reset to even split");renderTimeline();
+  });
+}
+
+/* ============================== SUPPLY CHAIN ==============================
+   Inbound = coffee arriving into the Malaysia hub (port -> warehouse).
+   Transfers = coffee shipped from Malaysia to TH / ID / PH, with packing lists.
+   Network = stock matrix across all four countries. */
+const COUNTRIES=[{code:'TH',name:'Thailand'},{code:'ID',name:'Indonesia'},{code:'PH',name:'Philippines'},{code:'HK',name:'Hong Kong'}];
+function countryName(cc){const c=COUNTRIES.find(x=>x.code===cc);return c?c.name:cc;}
+function csRec(code,cc){return (state.countryStock||[]).find(r=>r.productCode===code&&r.country===cc);}
+function countryKg(code,cc){const r=csRec(code,cc);return r?r.kg:0;}
+function countryBags(code,cc){const r=csRec(code,cc);return r?r.bags:0;}
+function setCountryStock(code,cc,kg,bags){
+  let r=csRec(code,cc);
+  if(!r){r={productCode:code,country:cc,kg:0,bags:0};state.countryStock.push(r);}
+  r.kg=Math.max(0,kg); r.bags=Math.max(0,bags);
+}
+function addCountryStock(code,cc,kg,bags){
+  const r=csRec(code,cc);
+  setCountryStock(code,cc,(r?r.kg:0)+kg,(r?r.bags:0)+bags);
+}
+function incomingKg(code){let t=0;(state.inbound||[]).forEach(s=>{if(s.status!=='received')(s.lines||[]).forEach(l=>{if(l.productCode===code)t+=l.kg||0;});});return t;}
+function transitOutKg(code){let t=0;(state.transfers||[]).forEach(s=>{if(s.status==='shipped')(s.lines||[]).forEach(l=>{if(l.productCode===code)t+=l.kg||0;});});return t;}
+function linesKg(s){return (s.lines||[]).reduce((t,l)=>t+(l.kg||0),0);}
+function linesBags(s){return (s.lines||[]).reduce((t,l)=>t+(l.bags||0),0);}
+function linesSummaryHTML(s){
+  return (s.lines||[]).map(l=>{
+    const p=product(l.productCode);
+    const d=p?(p.description||''):'';
+    return `<div style="margin:2px 0"><span class="code">${esc(l.productCode)}</span> <span class="muted">${esc(d.length>44?d.slice(0,44)+'…':d)}</span> · ${fmt(l.kg)} kg / ${fmt(l.bags,1)} ${p&&p.uom==='CTN'?'ctn':'bags'}</div>`;
+  }).join('');
+}
+
+/* ----- shared coffee-line UI for inbound & transfer modals ----- */
+function moveLineHTML(idx,opts,it){
+  return `<div class="mv-line" data-idx="${idx}" style="border:1px solid var(--line2);border-radius:10px;padding:12px;margin-bottom:10px;">
+    <div class="field"><label>Coffee</label>
+      <select class="ml_prod"><option value="">Select coffee…</option>
+      ${opts.map(p=>`<option value="${esc(p.code)}" ${it&&it.productCode===p.code?'selected':''}>${esc(p.description||p.code)} — ${esc(p.supplier)}</option>`).join('')}</select>
+    </div>
+    <div class="ml_avail" style="margin:2px 0 8px"></div>
+    <div class="row2">
+      <div class="field"><label>Quantity</label><input class="ml_qty" type="number" min="0" step="any" placeholder="0" value="${it?it.kg:''}"></div>
+      <div class="field"><label>Unit</label><select class="ml_unit"><option value="kg">kg</option><option value="bag">bags / ctn</option></select></div>
+    </div>
+    <div class="right">${idx>0?`<button class="btn danger sm ml_remove">Remove line</button>`:`<span class="muted" style="font-size:11px">First coffee line</span>`}</div>
+  </div>`;
+}
+function wireMoveLines(rootEl,availHTML){
+  function wire(el){
+    const sel=el.querySelector('.ml_prod'), av=el.querySelector('.ml_avail');
+    function refresh(){ av.innerHTML = sel.value? availHTML(sel.value) : ''; }
+    sel.addEventListener('change',refresh);
+    const rm=el.querySelector('.ml_remove'); if(rm) rm.addEventListener('click',()=>el.remove());
+    refresh();
+  }
+  [...rootEl.querySelectorAll('.mv-line')].forEach(wire);
+  return wire;
+}
+function readMoveLines(rootEl,fail){
+  const lineEls=[...rootEl.querySelectorAll('.mv-line')];
+  if(!lineEls.length){fail("Add at least one coffee.");return null;}
+  const lines=[];
+  for(let n=0;n<lineEls.length;n++){
+    const el=lineEls[n];
+    const code=el.querySelector('.ml_prod').value;
+    const qty=parseFloat(el.querySelector('.ml_qty').value);
+    const unit=el.querySelector('.ml_unit').value;
+    if(!code){fail(`Line ${n+1}: select a coffee.`);return null;}
+    if(!qty||qty<=0){fail(`Line ${n+1}: enter a quantity greater than zero.`);return null;}
+    const p=product(code), kpu=(p&&p.kgPerUom)||30;
+    const kg=unit==='bag'? qty*kpu : qty;
+    lines.push({productCode:code,kg:Number(kg.toFixed(2)),bags:Number((kg/kpu).toFixed(2))});
+  }
+  return lines;
+}
+
+/* ---------- INBOUND ---------- */
+let inbSearch="";
+const INB_STATUS={transit:{label:'In transit',cls:'warn'},port:{label:'At port',cls:'warn'},received:{label:'Received',cls:'ok'}};
+function renderInbound(){
+  const inb=state.inbound||[];
+  const open=inb.filter(s=>s.status!=='received');
+  const kgIncoming=open.reduce((t,s)=>t+linesKg(s),0);
+  const atPort=inb.filter(s=>s.status==='port').reduce((t,s)=>t+linesKg(s),0);
+  const received=inb.filter(s=>s.status==='received');
+  main.innerHTML=`
+    <h2 class="view-title">Inbound Shipments</h2>
+    <div class="view-sub">Coffee on its way to the Malaysia warehouse. Marking a shipment received adds its lines to warehouse stock automatically.</div>
+    <div class="stats">
+      <div class="stat warnb"><div class="k">Open shipments</div><div class="v">${open.length}</div></div>
+      <div class="stat"><div class="k">Kg incoming</div><div class="v">${fmt(kgIncoming)}<small> kg</small></div></div>
+      <div class="stat"><div class="k">At port</div><div class="v">${fmt(atPort)}<small> kg</small></div></div>
+      <div class="stat leaf"><div class="k">Received shipments</div><div class="v">${received.length}</div></div>
+    </div>
+    <div class="bar">
+      <input class="search" id="inbSearch" placeholder="Search supplier, reference or coffee…" value="${esc(inbSearch)}" autocomplete="off">
+      <button class="btn ghost" id="newCoffeeBtn">+ New coffee</button>
+      <button class="btn primary" id="newInbound">+ New shipment</button>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>ETA</th><th>Supplier</th><th>Reference</th><th>Coffees</th><th class="num">Total</th><th>Status</th><th></th></tr></thead>
+      <tbody id="inbBody">${inboundRowsHTML()}</tbody>
+    </table></div>`;
+  document.getElementById('inbSearch').addEventListener('input',e=>{inbSearch=e.target.value;const b=document.getElementById('inbBody');if(b){b.innerHTML=inboundRowsHTML();bindInboundActions();}});
+  document.getElementById('newInbound').addEventListener('click',()=>inboundModal());
+  document.getElementById('newCoffeeBtn').addEventListener('click',()=>newCoffeeModal());
+  bindInboundActions();
+}
+function inboundRowsHTML(){
+  const order={transit:0,port:1,received:2};
+  let rows=(state.inbound||[]).slice().sort((a,b)=>{
+    if(order[a.status]!==order[b.status]) return order[a.status]-order[b.status];
+    return (a.eta||'9999').localeCompare(b.eta||'9999');
+  });
+  if(inbSearch){
+    const q=inbSearch.toLowerCase();
+    rows=rows.filter(s=>{
+      if((s.supplier+' '+s.ref).toLowerCase().includes(q)) return true;
+      return (s.lines||[]).some(l=>{const p=product(l.productCode);return (l.productCode+' '+(p?p.description:'')).toLowerCase().includes(q);});
+    });
+  }
+  if(!rows.length) return `<tr><td colspan="7"><div class="empty"><div class="big">No inbound shipments</div>Click “New shipment” when the next container is booked.</div></td></tr>`;
+  return rows.map(s=>{
+    const st=INB_STATUS[s.status]||INB_STATUS.transit;
+    const acts=[];
+    if(s.status==='transit') acts.push(`<button class="btn ghost sm" data-inb-port="${s.id}">At port</button>`);
+    if(s.status!=='received'){
+      acts.push(`<button class="btn primary sm" data-inb-recv="${s.id}">Receive</button>`);
+      acts.push(`<button class="btn ghost sm" data-inb-edit="${s.id}">Edit</button>`);
+      acts.push(`<button class="btn danger sm" data-inb-del="${s.id}">Delete</button>`);
+    }
+    return `<tr>
+      <td class="num" style="text-align:left">${esc(s.eta||'—')}${s.status==='received'&&s.receivedDate?`<br><span class="muted" style="font-size:11px">recv ${esc(s.receivedDate)}</span>`:''}</td>
+      <td class="sup">${esc(s.supplier||'—')}</td>
+      <td><span class="code">${esc(s.ref||s.id)}</span>${s.note?`<div class="muted" style="font-size:11px">${esc(s.note)}</div>`:''}</td>
+      <td class="desc" style="max-width:380px">${linesSummaryHTML(s)}</td>
+      <td class="num">${fmt(linesKg(s))} kg<br><span class="muted">${fmt(linesBags(s),1)} bags</span></td>
+      <td><span class="pill ${st.cls}"><span class="dot" style="background:currentColor"></span>${st.label}</span></td>
+      <td class="right" style="white-space:nowrap">${acts.join(' ')}</td>
+    </tr>`;
+  }).join('');
+}
+function bindInboundActions(){
+  [...main.querySelectorAll('[data-inb-port]')].forEach(b=>b.addEventListener('click',()=>{
+    const s=(state.inbound||[]).find(x=>x.id===b.dataset.inbPort); if(!s)return;
+    s.status='port'; save(); toast("Marked at port"); renderInbound();
+  }));
+  [...main.querySelectorAll('[data-inb-recv]')].forEach(b=>b.addEventListener('click',()=>receiveInbound(b.dataset.inbRecv)));
+  [...main.querySelectorAll('[data-inb-edit]')].forEach(b=>b.addEventListener('click',()=>inboundModal(b.dataset.inbEdit)));
+  [...main.querySelectorAll('[data-inb-del]')].forEach(b=>b.addEventListener('click',()=>{
+    confirmModal("Delete this shipment?","It hasn't been received, so warehouse stock is unaffected.",()=>{
+      state.inbound=(state.inbound||[]).filter(x=>x.id!==b.dataset.inbDel);
+      save();toast("Shipment deleted");renderInbound();
+    });
+  }));
+}
+function receiveInbound(id){
+  const s=(state.inbound||[]).find(x=>x.id===id); if(!s||s.status==='received')return;
+  confirmModal("Receive into warehouse?",`${fmt(linesKg(s))} kg across ${s.lines.length} coffee line(s) will be added to Malaysia warehouse stock.`,()=>{
+    s.lines.forEach(l=>{const p=product(l.productCode); if(p){p.stockKg+=l.kg; p.stockBags+=l.bags;}});
+    s.status='received'; s.receivedDate=todayISO();
+    save();toast("Shipment received — Malaysia stock updated");renderInbound();
+  });
+}
+function inboundModal(editId){
+  const ed=editId? (state.inbound||[]).find(s=>s.id===editId):null;
+  const opts=state.products.slice().sort((a,b)=>(a.description||'').localeCompare(b.description||''));
+  const initLines=ed?ed.lines:[null];
+  openModal(`
+    <h3>${ed?'Edit':'New'} inbound shipment</h3>
+    <div class="mh-sub">Coffee heading to the Malaysia warehouse. Stock is only added when you mark it received. Coffee not in the list yet? Close this and use “New coffee” first.</div>
+    <div class="row2">
+      <div class="field"><label>Supplier / origin</label><input id="ib_sup" value="${ed?esc(ed.supplier):''}" placeholder="e.g. CARMO"></div>
+      <div class="field"><label>Reference (BL / container)</label><input id="ib_ref" value="${ed?esc(ed.ref):''}" placeholder="BL no, container no…"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>ETA</label><input id="ib_eta" type="date" value="${ed?esc(ed.eta||''):''}"></div>
+      <div class="field"><label>Status</label><select id="ib_status">
+        <option value="transit" ${(!ed||ed.status==='transit')?'selected':''}>In transit</option>
+        <option value="port" ${ed&&ed.status==='port'?'selected':''}>At port</option></select></div>
+    </div>
+    <div id="ib_lines">${initLines.map((it,i)=>moveLineHTML(i,opts,it)).join('')}</div>
+    <div class="bar"><button class="btn ghost" id="ib_addline">+ Add another coffee</button></div>
+    <div class="field"><label>Note (optional)</label><input id="ib_note" value="${ed?esc(ed.note||''):''}" placeholder="Vessel, forwarder…"></div>
+    <div id="ib_err" class="hint bad" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" id="ib_save">${ed?'Save changes':'Create shipment'}</button>
+    </div>
+  `,'wide');
+  const root=document.getElementById('ib_lines');
+  const availHTML=code=>{
+    const p=product(code);
+    return `<div class="avail-note"><span>Currently in Malaysia warehouse</span><span><b>${fmt(p?p.stockKg:0)} kg</b> · ${fmt(p?p.stockBags:0,1)} ${p&&p.uom==='CTN'?'ctn':'bags'}</span></div>`;
+  };
+  const wire=wireMoveLines(root,availHTML);
+  let nextIdx=initLines.length;
+  document.getElementById('ib_addline').addEventListener('click',()=>{
+    const wrap=document.createElement('div'); wrap.innerHTML=moveLineHTML(nextIdx++,opts,null);
+    const el=wrap.firstElementChild; root.appendChild(el); wire(el);
+  });
+  document.getElementById('ib_save').addEventListener('click',()=>{
+    const err=document.getElementById('ib_err');
+    const fail=m=>{err.textContent=m;err.style.display='block';};
+    err.style.display='none';
+    const lines=readMoveLines(root,fail); if(!lines)return;
+    const data={
+      supplier:document.getElementById('ib_sup').value.trim(),
+      ref:document.getElementById('ib_ref').value.trim(),
+      eta:document.getElementById('ib_eta').value||'',
+      status:document.getElementById('ib_status').value,
+      note:document.getElementById('ib_note').value.trim(),
+      lines
+    };
+    if(!data.supplier) return fail("Enter a supplier or origin.");
+    if(ed){ Object.assign(ed,data); }
+    else { state.inbound.push({id:uid(),receivedDate:null,...data}); }
+    save();closeModal();toast(ed?"Shipment updated":"Inbound shipment created");renderInbound();
+  });
+}
+function newCoffeeModal(){
+  openModal(`
+    <h3>New coffee</h3>
+    <div class="mh-sub">Register a coffee that isn't in the inventory yet so it can go on an inbound shipment. Stock starts at zero.</div>
+    <div class="row2">
+      <div class="field"><label>Product code</label><input id="nc_code" placeholder="e.g. BRC02S121"></div>
+      <div class="field"><label>Supplier</label><input id="nc_sup" placeholder="e.g. CARMO"></div>
+    </div>
+    <div class="field"><label>Description</label><input id="nc_desc" placeholder="Full coffee description"></div>
+    <div class="row3">
+      <div class="field"><label>Unit</label><select id="nc_uom"><option>BAG</option><option>CTN</option></select></div>
+      <div class="field"><label>Kg per unit</label><input id="nc_kpu" type="number" min="0" step="any" value="30"></div>
+      <div class="field"><label>Price / kg (optional)</label><input id="nc_price" type="number" min="0" step="any"></div>
+    </div>
+    <div id="nc_err" class="hint bad" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" id="nc_save">Add coffee</button>
+    </div>
+  `);
+  document.getElementById('nc_save').addEventListener('click',()=>{
+    const err=document.getElementById('nc_err');
+    const fail=m=>{err.textContent=m;err.style.display='block';};
+    err.style.display='none';
+    const code=document.getElementById('nc_code').value.trim().toUpperCase();
+    if(!code) return fail("Enter a product code.");
+    if(product(code)) return fail("That code already exists in the inventory.");
+    const desc=document.getElementById('nc_desc').value.trim();
+    if(!desc) return fail("Enter a description.");
+    const kpu=parseFloat(document.getElementById('nc_kpu').value)||30;
+    const price=parseFloat(document.getElementById('nc_price').value);
+    state.products.push({code,id:code,oldCode:'-',supplier:document.getElementById('nc_sup').value.trim(),description:desc,uom:document.getElementById('nc_uom').value,kgPerUom:kpu,pricePerKg:isNaN(price)?null:price,stockKg:0,stockBags:0});
+    save();closeModal();toast("Coffee added — stock starts at 0");
+    if(view==='inbound')renderInbound();
+  });
+}
+
+/* ---------- TRANSFERS (Malaysia -> TH / ID / PH) ---------- */
+let trfSearch="";
+const TRF_STATUS={draft:{label:'Draft',cls:'warn'},shipped:{label:'In transit',cls:'warn'},received:{label:'Received',cls:'ok'}};
+function renderTransfers(){
+  const ts=state.transfers||[];
+  const drafts=ts.filter(t=>t.status==='draft').length;
+  const transitKg=ts.filter(t=>t.status==='shipped').reduce((s,t)=>s+linesKg(t),0);
+  const countryTotals=COUNTRIES.map(c=>({...c,kg:(state.countryStock||[]).filter(r=>r.country===c.code).reduce((s,r)=>s+r.kg,0)}));
+  main.innerHTML=`
+    <h2 class="view-title">Transfers</h2>
+    <div class="view-sub">Refill shipments from Malaysia to the other countries. Manual transfers deduct Malaysia stock when shipped; “from stock file” transfers (REQ-) don't, because the stock file already excludes those amounts. Receiving adds to the destination either way.</div>
+    <div class="stats">
+      <div class="stat warnb"><div class="k">Drafts</div><div class="v">${drafts}</div></div>
+      <div class="stat"><div class="k">In transit</div><div class="v">${fmt(transitKg)}<small> kg</small></div></div>
+      ${countryTotals.map(c=>`<div class="stat leaf"><div class="k">${esc(c.name)} stock</div><div class="v">${fmt(c.kg)}<small> kg</small></div></div>`).join('')}
+    </div>
+    <div class="bar">
+      <input class="search" id="trfSearch" placeholder="Search destination, reference or coffee…" value="${esc(trfSearch)}" autocomplete="off">
+      <button class="btn primary" id="newTransfer">+ New transfer</button>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Date</th><th>Destination</th><th>Reference</th><th>Coffees</th><th class="num">Total</th><th>Status</th><th></th></tr></thead>
+      <tbody id="trfBody">${transferRowsHTML()}</tbody>
+    </table></div>`;
+  document.getElementById('trfSearch').addEventListener('input',e=>{trfSearch=e.target.value;const b=document.getElementById('trfBody');if(b){b.innerHTML=transferRowsHTML();bindTransferActions();}});
+  document.getElementById('newTransfer').addEventListener('click',()=>transferModal());
+  bindTransferActions();
+}
+function transferRowsHTML(){
+  const order={draft:0,shipped:1,received:2};
+  let rows=(state.transfers||[]).slice().sort((a,b)=>{
+    if(order[a.status]!==order[b.status]) return order[a.status]-order[b.status];
+    return (b.date||'').localeCompare(a.date||'');
+  });
+  if(trfSearch){
+    const q=trfSearch.toLowerCase();
+    rows=rows.filter(t=>{
+      if((countryName(t.destination)+' '+t.destination+' '+(t.ref||'')).toLowerCase().includes(q)) return true;
+      return (t.lines||[]).some(l=>{const p=product(l.productCode);return (l.productCode+' '+(p?p.description:'')).toLowerCase().includes(q);});
+    });
+  }
+  if(!rows.length) return `<tr><td colspan="7"><div class="empty"><div class="big">No transfers yet</div>Click “New transfer” to build the first refill shipment.</div></td></tr>`;
+  return rows.map(t=>{
+    const st=TRF_STATUS[t.status]||TRF_STATUS.draft;
+    const acts=[];
+    if(t.status==='draft'){
+      acts.push(`<button class="btn primary sm" data-trf-ship="${t.id}">Ship</button>`);
+      acts.push(`<button class="btn ghost sm" data-trf-edit="${t.id}">Edit</button>`);
+    }
+    if(t.status==='shipped') acts.push(`<button class="btn primary sm" data-trf-recv="${t.id}">Receive</button>`);
+    acts.push(`<button class="btn ghost sm" data-trf-xlsx="${t.id}">Packing list</button>`);
+    acts.push(`<button class="btn ghost sm" data-trf-print="${t.id}">Print</button>`);
+    if(t.status==='draft') acts.push(`<button class="btn danger sm" data-trf-del="${t.id}">Delete</button>`);
+    return `<tr>
+      <td class="num" style="text-align:left">${esc(t.date||'—')}${t.status==='shipped'&&t.shippedDate?`<br><span class="muted" style="font-size:11px">shipped ${esc(t.shippedDate)}</span>`:''}${t.status==='received'&&t.receivedDate?`<br><span class="muted" style="font-size:11px">recv ${esc(t.receivedDate)}</span>`:''}</td>
+      <td><b>${esc(countryName(t.destination))}</b></td>
+      <td><span class="code">${esc(t.ref||t.id)}</span>${isPreDeducted(t)?`<div><span class="tag" style="font-size:10px" title="From the stock file's Require column — already excluded from warehouse stock, shipping won't deduct again">from stock file</span></div>`:''}${t.note?`<div class="muted" style="font-size:11px">${esc(t.note)}</div>`:''}</td>
+      <td class="desc" style="max-width:360px">${linesSummaryHTML(t)}</td>
+      <td class="num">${fmt(linesKg(t))} kg<br><span class="muted">${fmt(linesBags(t),1)} bags</span></td>
+      <td><span class="pill ${st.cls}"><span class="dot" style="background:currentColor"></span>${st.label}</span></td>
+      <td class="right" style="white-space:nowrap">${acts.join(' ')}</td>
+    </tr>`;
+  }).join('');
+}
+function bindTransferActions(){
+  [...main.querySelectorAll('[data-trf-ship]')].forEach(b=>b.addEventListener('click',()=>shipTransfer(b.dataset.trfShip)));
+  [...main.querySelectorAll('[data-trf-recv]')].forEach(b=>b.addEventListener('click',()=>receiveTransfer(b.dataset.trfRecv)));
+  [...main.querySelectorAll('[data-trf-edit]')].forEach(b=>b.addEventListener('click',()=>transferModal(b.dataset.trfEdit)));
+  [...main.querySelectorAll('[data-trf-xlsx]')].forEach(b=>b.addEventListener('click',()=>{
+    const t=(state.transfers||[]).find(x=>x.id===b.dataset.trfXlsx); if(t)packingListXLSX(t);
+  }));
+  [...main.querySelectorAll('[data-trf-print]')].forEach(b=>b.addEventListener('click',()=>{
+    const t=(state.transfers||[]).find(x=>x.id===b.dataset.trfPrint); if(t)printPackingList(t);
+  }));
+  [...main.querySelectorAll('[data-trf-del]')].forEach(b=>b.addEventListener('click',()=>{
+    confirmModal("Delete this draft transfer?","No stock has moved yet, so nothing else changes.",()=>{
+      state.transfers=(state.transfers||[]).filter(x=>x.id!==b.dataset.trfDel);
+      save();toast("Draft deleted");renderTransfers();
+    });
+  }));
+}
+function isPreDeducted(t){return /^REQ-/.test(t.ref||'');}
+function shipTransfer(id){
+  const t=(state.transfers||[]).find(x=>x.id===id); if(!t||t.status!=='draft')return;
+  if(isPreDeducted(t)){
+    // Came from the stock file's Require columns — those amounts are already
+    // excluded from the imported warehouse balance, so don't deduct again.
+    confirmModal("Mark as shipped?",`${fmt(linesKg(t))} kg to ${countryName(t.destination)}. This amount was already excluded from warehouse stock in your stock file, so Malaysia stock won't change.`,()=>{
+      t.status='shipped'; t.shippedDate=todayISO();
+      save();toast("Transfer shipped");renderTransfers();
+    });
+    return;
+  }
+  const need={};
+  t.lines.forEach(l=>{need[l.productCode]=(need[l.productCode]||0)+l.kg;});
+  for(const code in need){
+    const sell=sellableKg(code);
+    if(need[code]>sell+0.001){toast(`Only ${fmt(sell)} kg of ${code} is free to ship (stock minus contract commitments).`,true);return;}
+  }
+  confirmModal("Mark as shipped?",`${fmt(linesKg(t))} kg will be deducted from the Malaysia warehouse and shown as in transit to ${countryName(t.destination)}.`,()=>{
+    t.lines.forEach(l=>{const p=product(l.productCode); if(p){p.stockKg=Math.max(0,p.stockKg-l.kg); p.stockBags=Math.max(0,p.stockBags-l.bags);}});
+    t.status='shipped'; t.shippedDate=todayISO();
+    save();toast("Transfer shipped — Malaysia stock updated");renderTransfers();
+  });
+}
+function receiveTransfer(id){
+  const t=(state.transfers||[]).find(x=>x.id===id); if(!t||t.status!=='shipped')return;
+  confirmModal("Confirm arrival?",`${fmt(linesKg(t))} kg will be added to ${countryName(t.destination)} stock.`,()=>{
+    t.lines.forEach(l=>addCountryStock(l.productCode,t.destination,l.kg,l.bags));
+    t.status='received'; t.receivedDate=todayISO();
+    save();toast("Received in "+countryName(t.destination));renderTransfers();
+  });
+}
+function transferModal(editId){
+  const ed=editId? (state.transfers||[]).find(t=>t.id===editId):null;
+  const pre=!!(ed&&isPreDeducted(ed));
+  const opts=state.products.filter(p=>pre||p.stockKg>0||(ed&&ed.lines.some(l=>l.productCode===p.code))).sort((a,b)=>(a.description||'').localeCompare(b.description||''));
+  const initLines=ed?ed.lines:[null];
+  openModal(`
+    <h3>${ed?'Edit':'New'} transfer</h3>
+    <div class="mh-sub">Build the refill shipment. Available shows what's free to ship — warehouse stock minus contract commitments and spot orders. Nothing moves until you click Ship.</div>
+    <div class="row3">
+      <div class="field"><label>Destination</label><select id="tf_dest">
+        ${COUNTRIES.map(c=>`<option value="${c.code}" ${ed&&ed.destination===c.code?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="field"><label>Date</label><input id="tf_date" type="date" value="${ed?esc(ed.date||todayISO()):todayISO()}"></div>
+      <div class="field"><label>Reference</label><input id="tf_ref" value="${ed?esc(ed.ref||''):''}" placeholder="Shipment ref…"></div>
+    </div>
+    <div id="tf_lines">${initLines.map((it,i)=>moveLineHTML(i,opts,it)).join('')}</div>
+    <div class="bar"><button class="btn ghost" id="tf_addline">+ Add another coffee</button></div>
+    <div class="field"><label>Note (optional)</label><input id="tf_note" value="${ed?esc(ed.note||''):''}" placeholder="Consignee, AWB, courier…"></div>
+    <div id="tf_err" class="hint bad" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" id="tf_save">${ed?'Save changes':'Save as draft'}</button>
+    </div>
+  `,'wide');
+  const root=document.getElementById('tf_lines');
+  const availHTML=code=>{
+    const p=product(code), sell=sellableKg(code);
+    if(pre) return `<div class="avail-note"><span>From stock file Require column</span><span class="muted">already excluded from warehouse stock — shipping won't deduct</span></div>`;
+    return `<div class="avail-note"><span>Available to ship for <b style="color:var(--ink)">${esc(p?(p.description||code):code)}</b></span><span><b>${fmt(sell)} kg</b> · ${fmt(kgToBags(code,sell),1)} ${p&&p.uom==='CTN'?'ctn':'bags'}</span></div>`;
+  };
+  const wire=wireMoveLines(root,availHTML);
+  let nextIdx=initLines.length;
+  document.getElementById('tf_addline').addEventListener('click',()=>{
+    const wrap=document.createElement('div'); wrap.innerHTML=moveLineHTML(nextIdx++,opts,null);
+    const el=wrap.firstElementChild; root.appendChild(el); wire(el);
+  });
+  document.getElementById('tf_save').addEventListener('click',()=>{
+    const err=document.getElementById('tf_err');
+    const fail=m=>{err.textContent=m;err.style.display='block';};
+    err.style.display='none';
+    const lines=readMoveLines(root,fail); if(!lines)return;
+    if(!(ed&&isPreDeducted(ed))){
+      const need={};
+      lines.forEach(l=>{need[l.productCode]=(need[l.productCode]||0)+l.kg;});
+      for(const code in need){
+        const sell=sellableKg(code);
+        if(need[code]>sell+0.001) return fail(`Only ${fmt(sell)} kg of ${code} is free to ship — reduce the quantity.`);
+      }
+    }
+    const data={
+      destination:document.getElementById('tf_dest').value,
+      date:document.getElementById('tf_date').value||todayISO(),
+      ref:document.getElementById('tf_ref').value.trim(),
+      note:document.getElementById('tf_note').value.trim(),
+      lines
+    };
+    if(ed){ Object.assign(ed,data); }
+    else { state.transfers.push({id:uid(),status:'draft',shippedDate:null,receivedDate:null,...data}); }
+    save();closeModal();toast(ed?"Transfer updated":"Draft transfer saved");renderTransfers();
+  });
+}
+
+/* ----- packing list exports ----- */
+function packingListXLSX(t){
+  if(typeof XLSX==='undefined'){toast("Excel library didn't load — check internet and try again",true);return;}
+  const rows=[];
+  rows.push(['PACKING LIST']);
+  rows.push([]);
+  rows.push(['Shipper:','Access World Malaysia']);
+  rows.push(['Destination:',countryName(t.destination)]);
+  rows.push(['Reference:',t.ref||t.id]);
+  rows.push(['Date:',t.date||'']);
+  rows.push(['Status:',(TRF_STATUS[t.status]||{}).label||t.status]);
+  if(t.note) rows.push(['Note:',t.note]);
+  rows.push([]);
+  rows.push(['No','Product code','Description','Supplier','Bags/Ctn','Kg per unit','Total kg']);
+  let tb=0,tk=0;
+  (t.lines||[]).forEach((l,i)=>{
+    const p=product(l.productCode);
+    rows.push([i+1,l.productCode,p?p.description:'',p?p.supplier:'',Number((l.bags||0).toFixed(2)),p?p.kgPerUom:'',Number((l.kg||0).toFixed(2))]);
+    tb+=l.bags||0; tk+=l.kg||0;
+  });
+  rows.push([]);
+  rows.push(['','','','TOTAL',Number(tb.toFixed(2)),'',Number(tk.toFixed(2))]);
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:4},{wch:14},{wch:60},{wch:20},{wch:10},{wch:11},{wch:11}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Packing List');
+  XLSX.writeFile(wb,'packing_list_'+String(t.ref||t.id).replace(/[^\w-]+/g,'_')+'_'+(t.date||todayISO())+'.xlsx');
+  toast("Packing list downloaded");
+}
+function printPackingList(t){
+  const w=window.open('','_blank');
+  if(!w){toast("Pop-up blocked — allow pop-ups for this site to print",true);return;}
+  let tb=0,tk=0;
+  const rowsHTML=(t.lines||[]).map((l,i)=>{
+    const p=product(l.productCode); tb+=l.bags||0; tk+=l.kg||0;
+    return `<tr><td>${i+1}</td><td>${esc(l.productCode)}</td><td>${esc(p?p.description||'':'')}</td><td>${esc(p?p.supplier||'':'')}</td><td style="text-align:right">${fmt(l.bags,2)}</td><td style="text-align:right">${p?fmt(p.kgPerUom,2):''}</td><td style="text-align:right">${fmt(l.kg,2)}</td></tr>`;
+  }).join('');
+  w.document.write(`<!DOCTYPE html><html><head><title>Packing list ${esc(t.ref||t.id)}</title><style>
+    body{font-family:Arial,Helvetica,sans-serif;color:#111;padding:34px}
+    h1{font-size:20px;margin:0 0 4px;letter-spacing:.04em}
+    .meta{font-size:13px;margin:14px 0 20px;line-height:1.7}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th,td{border:1px solid #888;padding:6px 8px;text-align:left;vertical-align:top}
+    th{background:#eee;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+    tfoot td{font-weight:bold;background:#f6f6f6}
+  </style></head><body>
+  <h1>PACKING LIST</h1>
+  <div class="meta">
+    <b>Shipper:</b> Access World Malaysia<br>
+    <b>Destination:</b> ${esc(countryName(t.destination))}<br>
+    <b>Reference:</b> ${esc(t.ref||t.id)}<br>
+    <b>Date:</b> ${esc(t.date||'')}${t.note?'<br><b>Note:</b> '+esc(t.note):''}
+  </div>
+  <table>
+    <thead><tr><th>No</th><th>Product code</th><th>Description</th><th>Supplier</th><th>Bags/Ctn</th><th>Kg/unit</th><th>Total kg</th></tr></thead>
+    <tbody>${rowsHTML}</tbody>
+    <tfoot><tr><td colspan="4">TOTAL</td><td style="text-align:right">${fmt(tb,2)}</td><td></td><td style="text-align:right">${fmt(tk,2)}</td></tr></tfoot>
+  </table>
+  <script>window.print()<\/script></body></html>`);
+  w.document.close();
+}
+
+/* ---------- NETWORK (stock matrix across countries) ---------- */
+let netSearch="", netOnlyStock=true;
+function renderNetwork(){
+  const myTotal=state.products.reduce((s,p)=>s+p.stockKg,0);
+  const ctyTotals=COUNTRIES.map(c=>(state.countryStock||[]).filter(r=>r.country===c.code).reduce((s,r)=>s+r.kg,0));
+  const transitTotal=state.products.reduce((s,p)=>s+transitOutKg(p.code),0);
+  const incomingTotal=state.products.reduce((s,p)=>s+incomingKg(p.code),0);
+  main.innerHTML=`
+    <h2 class="view-title">Supply Network</h2>
+    <div class="view-sub">Where every coffee sits across the four countries. Click a country cell to correct its figure after a stock take.</div>
+    <div class="stats">
+      <div class="stat"><div class="k">Malaysia (hub)</div><div class="v">${fmt(myTotal)}<small> kg</small></div></div>
+      ${COUNTRIES.map((c,i)=>`<div class="stat leaf"><div class="k">${esc(c.name)}</div><div class="v">${fmt(ctyTotals[i])}<small> kg</small></div></div>`).join('')}
+      <div class="stat warnb"><div class="k">In transit out</div><div class="v">${fmt(transitTotal)}<small> kg</small></div></div>
+      <div class="stat crim"><div class="k">Incoming to MY</div><div class="v">${fmt(incomingTotal)}<small> kg</small></div></div>
+    </div>
+    <div class="bar">
+      <input class="search" id="netSearch" placeholder="Search coffee, code or supplier…" value="${esc(netSearch)}" autocomplete="off">
+      <label style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);cursor:pointer">
+        <input type="checkbox" id="netOnly" ${netOnlyStock?'checked':''} style="width:auto"> Hide empty rows
+      </label>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr>
+        <th>Coffee</th><th class="num">Malaysia</th>
+        ${COUNTRIES.map(c=>`<th class="num">${esc(c.name)}</th>`).join('')}
+        <th class="num">In transit</th><th class="num">Incoming</th><th class="num">Network total</th>
+      </tr></thead>
+      <tbody id="netBody">${networkRowsHTML()}</tbody>
+    </table></div>`;
+  document.getElementById('netSearch').addEventListener('input',e=>{netSearch=e.target.value;refreshNetBody();});
+  document.getElementById('netOnly').addEventListener('change',e=>{netOnlyStock=e.target.checked;refreshNetBody();});
+  bindNetworkCells();
+}
+function refreshNetBody(){const b=document.getElementById('netBody');if(b){b.innerHTML=networkRowsHTML();bindNetworkCells();}}
+function networkRowsHTML(){
+  let ps=state.products.slice().sort((a,b)=>(a.description||'').localeCompare(b.description||''));
+  if(netSearch){
+    const q=netSearch.toLowerCase();
+    ps=ps.filter(p=>((p.description||'')+' '+p.code+' '+(p.supplier||'')).toLowerCase().includes(q));
+  }
+  if(netOnlyStock){
+    ps=ps.filter(p=>p.stockKg>0||incomingKg(p.code)>0||transitOutKg(p.code)>0||COUNTRIES.some(c=>countryKg(p.code,c.code)>0));
+  }
+  if(!ps.length) return `<tr><td colspan="${4+COUNTRIES.length}"><div class="empty"><div class="big">Nothing to show</div>Try clearing the search or un-ticking “Hide empty rows”.</div></td></tr>`;
+  return ps.map(p=>{
+    const trans=transitOutKg(p.code), inc=incomingKg(p.code);
+    const ctys=COUNTRIES.map(c=>countryKg(p.code,c.code));
+    const total=p.stockKg+trans+ctys.reduce((s,k)=>s+k,0);
+    return `<tr>
+      <td><div>${esc(p.description||p.code)}</div><div class="linkrow"><span class="code">${esc(p.code)}</span><span class="muted">· ${esc(p.supplier||'')}</span></div></td>
+      <td class="num">${p.stockKg>0?fmt(p.stockKg):'<span class="muted">—</span>'}</td>
+      ${COUNTRIES.map((c,i)=>`<td class="num" data-adj="${esc(p.code)}|${c.code}" style="cursor:pointer" title="Click to adjust ${esc(c.name)} stock">${ctys[i]>0?fmt(ctys[i]):'<span class="muted">—</span>'}</td>`).join('')}
+      <td class="num">${trans>0?`<span style="color:var(--warn)">${fmt(trans)}</span>`:'<span class="muted">—</span>'}</td>
+      <td class="num">${inc>0?`<span style="color:var(--bean)">${fmt(inc)}</span>`:'<span class="muted">—</span>'}</td>
+      <td class="num sellnum">${fmt(total)}</td>
+    </tr>`;
+  }).join('');
+}
+function bindNetworkCells(){
+  [...main.querySelectorAll('[data-adj]')].forEach(td=>td.addEventListener('click',()=>{
+    const [code,cc]=td.dataset.adj.split('|');
+    adjustCountryModal(code,cc);
+  }));
+}
+function adjustCountryModal(code,cc){
+  const p=product(code); if(!p)return;
+  const curKg=countryKg(code,cc), curBags=countryBags(code,cc);
+  openModal(`
+    <h3>Adjust ${esc(countryName(cc))} stock</h3>
+    <div class="mh-sub">${esc(p.description||code)} · <span class="code">${esc(code)}</span> — manual correction after a stock take or local sale. Normal refills should go through Transfers.</div>
+    <div class="row2">
+      <div class="field"><label>Stock (kg)</label><input id="aj_kg" type="number" min="0" step="any" value="${curKg}"></div>
+      <div class="field"><label>Stock (bags / ctn)</label><input id="aj_bags" type="number" min="0" step="any" value="${curBags}"></div>
+    </div>
+    <div class="hint">Tip: enter kg and leave bags blank — it'll be calculated from ${fmt(p.kgPerUom)} kg per unit.</div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" id="aj_save">Save</button>
+    </div>
+  `);
+  document.getElementById('aj_save').addEventListener('click',()=>{
+    const kg=parseFloat(document.getElementById('aj_kg').value);
+    let bags=parseFloat(document.getElementById('aj_bags').value);
+    if(isNaN(kg)||kg<0){toast("Enter a valid kg amount",true);return;}
+    if(isNaN(bags)) bags=kg/(p.kgPerUom||30);
+    setCountryStock(code,cc,Number(kg.toFixed(2)),Number(bags.toFixed(2)));
+    save();closeModal();toast(countryName(cc)+" stock updated");renderNetwork();
+  });
+}
+
+/* ---------- DATA / IMPORT ---------- */
+function renderData(){
+  main.innerHTML=`
+    <h2 class="view-title">Data &amp; Import</h2>
+    <div class="view-sub">Refresh warehouse stock from the latest export. Orders and contracts are preserved.</div>
+    <div class="stats">
+      <div class="stat"><div class="k">Products loaded</div><div class="v">${state.products.length}</div></div>
+      <div class="stat"><div class="k">Stock date</div><div class="v" style="font-size:18px">${state.reportDate}</div></div>
+      <div class="stat leaf"><div class="k">Orders</div><div class="v">${state.orders.length}</div></div>
+      <div class="stat crim"><div class="k">Contracts</div><div class="v">${state.contracts.length}</div></div>
+    </div>
+
+    <div class="section-h"><h3>Update warehouse stock</h3></div>
+    <div class="tablewrap" style="padding:20px">
+      <p class="muted" style="margin-bottom:12px">When the warehouse sheet changes, drop your Access World stock file here — either the Excel (.xlsx) directly or a CSV export. The app matches each coffee by its product code and updates stock in kg and bags; your orders and contracts stay intact.</p>
+      <div class="bar">
+        <input type="file" id="csvFile" accept=".csv,.xlsx,.xls" style="display:none">
+        <button class="btn primary" id="pickFile">Choose stock file (.xlsx / .csv)…</button>
+        <button class="btn ghost" id="exportCsvBtn">Export orders &amp; contracts (CSV)</button>
+        <button class="btn ghost" id="exportJsonBtn">Backup for restore (JSON)</button>
+      </div>
+      <div class="import-help">
+        Works with your Access World file as <code>.xlsx</code> or <code>.csv</code>. Matching uses the <code>NewProductCode</code> column and warehouse stock is read from the <code>Total Balance (kg)</code> / <code>Total Balance / UOM</code> columns, same as always. If the file also has <code>Require TH / ID / PH / HK</code> columns, each one is offered as a transfer on the Transfers page — marked “from stock file” because those amounts are already excluded from the balance, so shipping them doesn't deduct stock again. (Direct .xlsx reading needs an internet connection.)
+      </div>
+    </div>
+
+    <div class="section-h"><h3 style="color:var(--bad)">Danger zone</h3></div>
+    <div class="tablewrap" style="padding:18px">
+      <div class="bar"><span class="muted" style="flex:1">Reset everything back to the originally loaded stock and clear all orders &amp; contracts.</span>
+      <button class="btn danger" id="resetBtn">Reset all data</button></div>
+    </div>
+  `;
+  document.getElementById('pickFile').addEventListener('click',()=>document.getElementById('csvFile').click());
+  document.getElementById('csvFile').addEventListener('change',handleStockFile);
+  document.getElementById('exportCsvBtn').addEventListener('click',exportCSV);
+  document.getElementById('exportJsonBtn').addEventListener('click',exportData);
+  document.getElementById('resetBtn').addEventListener('click',()=>{
+    confirmModal("Reset all data?","This clears every order and contract for EVERYONE using this app. Current stock figures are kept. This cannot be undone.",()=>{
+      state.orders=[]; state.contracts=[]; save();toast("Orders & contracts cleared");view="inventory";
+      [...document.querySelectorAll('#tabs button')].forEach(x=>x.classList.toggle('active',x.dataset.v==='inventory'));
+      render();
+    });
+  });
+}
+function num(x){ if(x==null)return 0; if(typeof x==='number')return isNaN(x)?0:x; let s=String(x).trim().replace(/,/g,''); if(s===''||s==='-'||s.toLowerCase()==='nan')return 0; const n=parseFloat(s); return isNaN(n)?0:n; }
+function parseCSVRows(text){
+  // Proper CSV parser: handles quoted fields containing commas AND newlines,
+  // so a header cell that wraps across physical lines stays in one logical row.
+  const rows=[]; let row=[], cur='', q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){
+      if(ch==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; }
+      else cur+=ch;
+    } else {
+      if(ch==='"') q=true;
+      else if(ch===','){ row.push(cur); cur=''; }
+      else if(ch==='\n'||ch==='\r'){
+        if(ch==='\r'&&text[i+1]==='\n') i++;
+        row.push(cur); cur='';
+        rows.push(row); row=[];
+      }
+      else cur+=ch;
+    }
+  }
+  if(cur!==''||row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>r.some(c=>String(c).trim()!==''));
+}
+function parseCSVLine(line){
+  const out=[];let cur='',q=false;
+  for(let i=0;i<line.length;i++){const ch=line[i];
+    if(q){ if(ch==='"'){ if(line[i+1]==='"'){cur+='"';i++;} else q=false;} else cur+=ch; }
+    else { if(ch==='"')q=true; else if(ch===','){out.push(cur);cur='';} else cur+=ch; }
+  }
+  out.push(cur);return out;
+}
+function handleStockFile(e){
+  const file=e.target.files[0]; if(!file)return;
+  const name=(file.name||'').toLowerCase();
+  const isXlsx = name.endsWith('.xlsx')||name.endsWith('.xls');
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      let text;
+      if(isXlsx){
+        if(typeof XLSX==='undefined'){toast("Excel reader didn't load — check your internet, or save the file as CSV and try again.",true);return;}
+        const wb=XLSX.read(reader.result,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        // convert to CSV text so it flows through the same parser as a CSV upload
+        text=XLSX.utils.sheet_to_csv(ws);
+      } else {
+        text=reader.result;
+      }
+      parseStockText(text);
+    }catch(err){ toast("Failed to read file: "+err.message,true); }
+  };
+  if(isXlsx) reader.readAsArrayBuffer(file); else reader.readAsText(file);
+  e.target.value='';
+}
+function parseStockText(text){
+  {
+    try{
+      const rows=parseCSVRows(text);
+      // find header row containing NewProductCode
+      let hi=rows.findIndex(r=>r.some(c=>String(c).includes('NewProductCode')));
+      if(hi<0){toast("Couldn't find the header (NewProductCode). Is this the right Access World file?",true);return;}
+      const headers=rows[hi].map(h=>String(h).trim().replace(/\s+/g,' '));
+      const idx=name=>headers.findIndex(h=>h.toLowerCase()===name.toLowerCase());
+      const iCode=idx('NewProductCode'), iOld=idx('ProductCode'), iSup=idx('Supplier'),
+            iDesc=idx('ProductDescription'), iUom=idx('Uom'), iKgUom=idx('Kg/Uom'),
+            iPrice=idx('Price / Kg');
+      // Require TH/ID/PH/HK columns become transfers on the Transfers page.
+      // Warehouse stock stays read from the Total Balance columns (same as always),
+      // which already exclude the Require amounts — so REQ transfers don't deduct stock again.
+      const reqCols=[];
+      headers.forEach((h,i)=>{
+        const m=h.match(/^req\S*\s+(TH|PH|HK|ID)\b\s*\(?([^)]*)\)?/i);
+        if(m) reqCols.push({i,dest:m[1].toUpperCase(),label:(m[2]||'').trim()});
+      });
+      // Find the Total Balance columns BY NAME (never assume "last two" — the header can wrap)
+      let iBalKg=headers.findIndex(h=>/total balance/i.test(h)&&/kg/i.test(h));
+      let iBalUom=headers.findIndex(h=>/total balance/i.test(h)&&/uom/i.test(h));
+      // Fallback: widest data row defines true column count; balance pair sits at the end
+      if(iBalKg<0||iBalUom<0){
+        let maxc=headers.length;
+        for(let r=hi+1;r<rows.length;r++) maxc=Math.max(maxc,rows[r].length);
+        if(iBalKg<0) iBalKg=maxc-2;
+        if(iBalUom<0) iBalUom=maxc-1;
+      }
+      if(iCode<0){toast("No NewProductCode column found.",true);return;}
+      // try to read report date from any cell
+      let newDate=state.reportDate;
+      for(const r of rows){ const j=r.join(' '); if(/DATE REPORT/i.test(j)){const m=j.match(/(\d{4}-\d{2}-\d{2})/);if(m){newDate=m[1];break;}} }
+
+      const incoming=[];
+      const planMap={};
+      for(let r=hi+1;r<rows.length;r++){
+        const cells=rows[r];
+        const code=(cells[iCode]||'').toString().trim();
+        const desc=String(iDesc>=0?(cells[iDesc]||''):'').trim();
+        if(!code && !desc) continue;
+        if(!code) continue;
+        const kpu=(iKgUom>=0?num(cells[iKgUom]):30)||30;
+        incoming.push({
+          code, oldCode:String(iOld>=0?(cells[iOld]||''):'').trim(),
+          supplier:String(iSup>=0?(cells[iSup]||''):'').trim(),
+          description:desc, uom:String(iUom>=0?(cells[iUom]||''):'').trim()||'BAG',
+          kgPerUom:kpu,
+          pricePerKg:iPrice>=0?num(cells[iPrice]):0,
+          stockKg:num(cells[iBalKg]),
+          stockBags:num(cells[iBalUom])
+        });
+        reqCols.forEach(rc=>{
+          const kgReq=num(cells[rc.i]);
+          if(kgReq>0){
+            const key=rc.dest+'|'+rc.label;
+            if(!planMap[key]) planMap[key]={dest:rc.dest,label:rc.label,lines:[]};
+            planMap[key].lines.push({productCode:code,kg:Number(kgReq.toFixed(2)),bags:Number((kgReq/kpu).toFixed(2))});
+          }
+        });
+      }
+      if(incoming.length===0){toast("No product rows found in the file.",true);return;}
+      importPreview(incoming,newDate,Object.values(planMap));
+    }catch(err){ toast("Failed to read file: "+err.message,true); }
+  }
+}
+function importPreview(incoming,newDate,plans){
+  plans=plans||[];
+  const cur=new Map(state.products.map(p=>[p.code,p]));
+  let changes=[],added=0;
+  incoming.forEach(n=>{
+    const ex=cur.get(n.code);
+    if(!ex){added++;changes.push({code:n.code,desc:n.description,from:0,to:n.stockKg,kind:'new'});}
+    else if(Math.abs(ex.stockKg-n.stockKg)>0.001){changes.push({code:n.code,desc:n.description||ex.description,from:ex.stockKg,to:n.stockKg,kind:'chg'});}
+  });
+  const incCodes=new Set(incoming.map(i=>i.code));
+  const missing=state.products.filter(p=>!incCodes.has(p.code) && p.stockKg>0);
+  const planKg=p=>p.lines.reduce((s,l)=>s+l.kg,0);
+  openModal(`
+    <h3>Confirm stock update</h3>
+    <div class="mh-sub">Report date ${newDate} · ${incoming.length} products in file · ${changes.length} stock changes · ${added} new</div>
+    ${changes.length?`<div style="max-height:260px;overflow:auto;margin-bottom:8px">
+      ${changes.slice(0,200).map(c=>`<div class="diff-row"><span>${c.kind==='new'?'🆕 ':''}${esc(c.desc||c.code)} <span class="code">${esc(c.code)}</span></span>
+      <span>${fmt(c.from)} → <b class="${c.to>=c.from?'d-up':'d-dn'}">${fmt(c.to)}</b> kg</span></div>`).join('')}
+    </div>`:'<p class="muted" style="margin-bottom:10px">No stock changes detected — figures already match.</p>'}
+    ${missing.length?`<div class="hint">⚠ ${missing.length} coffee(s) with stock in the app aren't in this file — they'll be left unchanged.</div>`:''}
+    ${plans.length?`
+      <div class="section-h" style="margin:16px 0 8px"><h3 style="font-size:15px">Planned transfers found in Require columns</h3></div>
+      <div style="margin-bottom:8px">
+        ${plans.map(p=>`<div class="diff-row"><span>${esc(countryName(p.dest))}${p.label?` — ${esc(p.label)}`:''}</span><span class="d-up">${fmt(planKg(p))} kg · ${p.lines.length} coffee(s)</span></div>`).join('')}
+      </div>
+      <div class="hint" style="margin-bottom:6px">These will be added to the <b style="color:var(--ink)">Transfers</b> page automatically when you apply (replacing earlier unshipped REQ- transfers). Your file already excludes these amounts from warehouse stock, so shipping them won't deduct Malaysia stock again.</div>`:''}
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" id="imp_apply">Apply update</button>
+    </div>
+  `,'wide');
+  document.getElementById('imp_apply').addEventListener('click',()=>{
+    incoming.forEach(n=>{
+      const ex=state.products.find(p=>p.code===n.code);
+      if(ex){ ex.stockKg=n.stockKg;ex.stockBags=n.stockBags;ex.pricePerKg=n.pricePerKg||ex.pricePerKg;
+        ex.description=n.description||ex.description;ex.supplier=n.supplier||ex.supplier;
+        ex.kgPerUom=n.kgPerUom||ex.kgPerUom; if(n.oldCode)ex.oldCode=n.oldCode; }
+      else { state.products.push({...n,id:n.code}); }
+    });
+    state.reportDate=newDate;
+    let madeDrafts=0;
+    if(plans.length){
+      state.transfers=(state.transfers||[]).filter(t=>!(t.status==='draft' && /^REQ-/.test(t.ref||'')));
+      plans.forEach(p=>{
+        const tag=p.label? '-'+p.label.replace(/[^A-Za-z]+/g,'').slice(0,10).toUpperCase() : '';
+        state.transfers.push({
+          id:uid(), destination:p.dest, ref:'REQ-'+p.dest+tag, date:newDate,
+          status:'draft', shippedDate:null, receivedDate:null,
+          note:p.label? ('Require: '+p.label) : 'From stock file Require column',
+          lines:p.lines
+        });
+        madeDrafts++;
+      });
+    }
+    save();closeModal();toast(madeDrafts?`Stock updated · ${madeDrafts} draft transfer(s) created`:"Stock updated from file");
+    document.getElementById('reportDate').innerHTML="Stock as of <b>"+state.reportDate+"</b>";
+    view=madeDrafts?"transfers":"inventory";
+    [...document.querySelectorAll('#tabs button')].forEach(x=>x.classList.toggle('active',x.dataset.v===view));render();
+  });
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='awm_coffee_backup_'+todayISO()+'.json';a.click();
+  toast("Backup downloaded");
+}
+function csvCell(v){
+  const s=(v===null||v===undefined)?'':String(v);
+  return /[",\n]/.test(s)? '"'+s.replace(/"/g,'""')+'"' : s;
+}
+function downloadText(filename,text,mime){
+  const blob=new Blob([text],{type:mime});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=filename;a.click();
+}
+function exportCSV(){
+  // Two sections in one readable CSV: ORDERS then CONTRACTS, with headers.
+  const cur=state.currency||'MYR';
+  const lines=[];
+  lines.push('ORDERS');
+  lines.push(['Date','Customer','Coffee Code','Coffee','Qty (kg)','Qty (bags)','Price/kg ('+cur+')','Value ('+cur+')','Contract','Note'].map(csvCell).join(','));
+  state.orders.slice().sort((a,b)=>b.date.localeCompare(a.date)).forEach(o=>{
+    const p=product(o.productCode);
+    const c=o.contractId? state.contracts.find(x=>x.id===o.contractId):null;
+    lines.push([o.date,o.customer,o.productCode,(p?p.description:''),o.kg,Number(kgToBags(o.productCode,o.kg).toFixed(2)),o.pricePerKg,Number((o.kg*o.pricePerKg).toFixed(2)),(c?c.customer+' '+c.year:'spot'),o.note||''].map(csvCell).join(','));
+  });
+  lines.push('');
+  lines.push('CONTRACTS');
+  lines.push(['Customer','Coffee Code','Coffee','Year','Start','End','Contracted (kg)','Fulfilled (kg)','Remaining (kg)','% Complete','Note'].map(csvCell).join(','));
+  state.contracts.forEach(c=>{
+    normalizeContract(c);
+    c.items.forEach(it=>{
+      const p=product(it.productCode);
+      const ord=orderedAgainst(c.id,it.productCode);
+      const rem=Math.max(0,it.totalKg-ord);
+      const pct=it.totalKg>0?Math.round(ord/it.totalKg*100):0;
+      lines.push([c.customer,it.productCode,(p?p.description:''),c.year,MONTHS[c.start-1],MONTHS[c.end-1],it.totalKg,ord,rem,pct,c.note||''].map(csvCell).join(','));
+    });
+  });
+  downloadText('awm_orders_contracts_'+todayISO()+'.csv', lines.join('\n'), 'text/csv');
+  toast("CSV downloaded");
+}
+
+/* ============================== MODAL / UTIL ============================== */
+function openModal(html,cls=''){
+  const root=document.getElementById('modalRoot');
+  root.innerHTML=`<div class="scrim" id="scrim"><div class="modal ${cls}">${html}</div></div>`;
+  document.getElementById('scrim').addEventListener('mousedown',e=>{if(e.target.id==='scrim')closeModal();});
+}
+function closeModal(){document.getElementById('modalRoot').innerHTML='';}
+function confirmModal(title,msg,onYes){
+  openModal(`<h3>${esc(title)}</h3><div class="mh-sub">${esc(msg)}</div>
+    <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn primary" id="cfm_yes">Confirm</button></div>`);
+  document.getElementById('cfm_yes').addEventListener('click',()=>{closeModal();onYes();});
+}
+let toastT;
+function toast(msg,err){
+  const old=document.querySelector('.toast');if(old)old.remove();
+  const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=msg;
+  document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),2600);
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+window.closeModal=closeModal;
+
+/* ===================== BOOT / LOGIN ===================== */
+async function afterAuth(){
+  try{
+    const real = await loadFromSupabase();
+    // replace state contents in place so existing references stay valid
+    state.products  = real.products;
+    state.contracts = real.contracts;
+    state.orders    = real.orders;
+    state.currency  = real.currency;
+    state.inbound      = real.inbound||[];
+    state.transfers    = real.transfers||[];
+    state.countryStock = real.countryStock||[];
+  }catch(e){
+    console.error("Load failed", e);
+    toast("Could not load data from server", true);
+  }
+  document.getElementById('loginGate').style.display='none';
+  document.getElementById('reportDate').innerHTML = "Stock as of <b>"+state.reportDate+"</b>";
+  render();
+}
+
+function wireLogin(){
+  const email=document.getElementById('lg_email');
+  const pass=document.getElementById('lg_pass');
+  const btn=document.getElementById('lg_btn');
+  const err=document.getElementById('lg_err');
+  async function attempt(){
+    err.style.display='none'; btn.disabled=true; btn.textContent='Signing in…';
+    try{
+      const {error}=await sb.auth.signInWithPassword({email:email.value.trim(),password:pass.value});
+      if(error) throw error;
+      await afterAuth();
+    }catch(e){
+      err.textContent = (e&&e.message)? e.message : 'Sign in failed';
+      err.style.display='block';
+      btn.disabled=false; btn.textContent='Sign in';
+    }
+  }
+  btn.addEventListener('click',attempt);
+  pass.addEventListener('keydown',e=>{ if(e.key==='Enter') attempt(); });
+  email.addEventListener('keydown',e=>{ if(e.key==='Enter') pass.focus(); });
+}
+
+(async function boot(){
+  if(!sb){ document.getElementById('lg_err').textContent='Connection unavailable'; document.getElementById('lg_err').style.display='block'; return; }
+  wireLogin();
+  const so=document.getElementById('signOutBtn');
+  if(so) so.addEventListener('click', async ()=>{ try{ await sb.auth.signOut(); }catch(e){} location.reload(); });
+  // if already signed in (session persisted), skip the gate
+  try{
+    const {data}=await sb.auth.getSession();
+    if(data && data.session){ await afterAuth(); }
+  }catch(e){ /* show login */ }
+})();
+</script>
+</body>
+</html>
